@@ -197,7 +197,7 @@ export function StudentHeader({
                   <input
                     type="file"
                     className="hidden"
-                    accept="image/*"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
                     onChange={onFileChange}
                     aria-label="Alterar foto de perfil"
                   />

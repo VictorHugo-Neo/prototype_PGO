@@ -7,6 +7,9 @@ from ..database import get_db
 
 router = APIRouter(prefix="/guidances", tags=["guidance"])
 
+MIN_STUDENT_SEARCH_LENGTH = 3
+MAX_STUDENT_SEARCH_RESULTS = 20
+
 
 @router.get("/me", response_model=schemas.GuidanceList)
 def get_my_guidance_as_student(
@@ -58,30 +61,51 @@ def get_available_students(
     if current_user.type != models.TypeUser.ADVISOR:
         raise HTTPException(status_code=403, detail="Apenas orientadores podem ver a lista de alunos disponíveis.")
 
-    all_guidances = db.query(models.Guidance).all()
-    linked_map = {g.student_id: g.theme for g in all_guidances}
+    # Busca obrigatória e resultado limitado: a rota não serve para extrair a lista
+    # inteira de alunos (e e-mails) do sistema.
+    term = (q or "").strip()
+    if len(term) < MIN_STUDENT_SEARCH_LENGTH:
+        return []
 
-    query = db.query(models.User).filter(models.User.type == models.TypeUser.STUDENT)
-    if q and q.strip():
-        term = f"%{q.strip()}%"
-        query = query.filter(
-            (models.User.name.ilike(term)) | (models.User.email.ilike(term))
+    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    pattern = f"%{escaped}%"
+    students = (
+        db.query(models.User)
+        .filter(models.User.type == models.TypeUser.STUDENT)
+        .filter(
+            models.User.name.ilike(pattern, escape="\\")
+            | models.User.email.ilike(pattern, escape="\\")
         )
+        .order_by(models.User.name.asc())
+        .limit(MAX_STUDENT_SEARCH_RESULTS)
+        .all()
+    )
 
-    students = query.order_by(models.User.name.asc()).all()
+    student_ids = [s.id for s in students]
+    guidances = (
+        db.query(models.Guidance).filter(models.Guidance.student_id.in_(student_ids)).all()
+        if student_ids else []
+    )
+    guidance_by_student = {g.student_id: g for g in guidances}
 
-    result = [
+    def own_theme(student_id: int) -> Optional[str]:
+        # O tema só aparece para quem orienta o aluno; para os demais, basta saber que já está vinculado.
+        g = guidance_by_student.get(student_id)
+        if g and current_user.id in (g.advisor_id, g.coadvisor_id):
+            return g.theme
+        return None
+
+    return [
         schemas.AvailableStudent(
             id=s.id,
             name=s.name,
             email=s.email,
             avatar_path=s.avatar_path,
-            is_already_linked=(s.id in linked_map),
-            active_theme=linked_map.get(s.id),
+            is_already_linked=(s.id in guidance_by_student),
+            active_theme=own_theme(s.id),
         )
         for s in students
     ]
-    return result
 
 
 @router.post("/link", response_model=schemas.GuidanceResponse)

@@ -276,4 +276,5 @@ export interface RegisterPayload {
   password: string;
   type: UserType;
   phone?: string;
+  signup_code?: string;
 }

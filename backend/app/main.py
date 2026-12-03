@@ -174,7 +174,17 @@ app.include_router(attachment.router)
 app.include_router(notification.router)
 app.include_router(meeting.router)
 app.include_router(report.router)
+PUBLIC_STATIC_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+
+
 class PublicStaticFiles(StaticFiles):
+    """Serve só imagens públicas (avatares).
+
+    A API fica no mesmo domínio do site: um .html ou .svg servido daqui rodaria
+    scripts com acesso ao token do usuário. Por isso só saem extensões de imagem
+    raster, com nosniff e uma CSP que bloqueia qualquer script.
+    """
+
     def __init__(self, *args, private_dirs: tuple[str, ...] = ("uploads",), **kwargs):
         super().__init__(*args, **kwargs)
         self._private_dirs = [
@@ -186,7 +196,12 @@ class PublicStaticFiles(StaticFiles):
         for private in self._private_dirs:
             if resolved == private or resolved.startswith(private + os.sep):
                 raise StarletteHTTPException(status_code=404)
-        return await super().get_response(path, scope)
+        if not resolved.lower().endswith(PUBLIC_STATIC_EXTENSIONS):
+            raise StarletteHTTPException(status_code=404)
+        response = await super().get_response(path, scope)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+        return response
 
 
 app.mount("/static", PublicStaticFiles(directory="static"), name="static")

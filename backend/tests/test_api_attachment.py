@@ -202,10 +202,10 @@ def test_uploads_are_not_served_publicly():
 
 def test_avatars_are_still_public():
     os.makedirs("static/avatars", exist_ok=True)
-    path = "static/avatars/_teste_publico.txt"
+    path = "static/avatars/_teste_publico.png"
     with open(path, "wb") as f:
         f.write(b"ok")
     try:
-        assert client.get("/static/avatars/_teste_publico.txt").status_code == 200
+        assert client.get("/static/avatars/_teste_publico.png").status_code == 200
     finally:
         os.remove(path)

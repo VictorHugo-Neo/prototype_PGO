@@ -32,6 +32,8 @@ services:
       DATABASE_URL: postgresql://pgo:${POSTGRES_PASSWORD}@db:5432/pgo
       SECRET_KEY: ${SECRET_KEY:?defina no .env}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-120}
+      # Código para cadastro como orientador. Vazio: ninguém se cadastra como orientador.
+      ADVISOR_SIGNUP_CODE: ${ADVISOR_SIGNUP_CODE:-}
       CORS_ORIGINS: https://pgo.tearweb.com
       # WhatsApp: com WHATSAPP_API_URL vazio a API pula o envio sem esperar timeout.
       # Ligado em produção com COMPOSE_PROFILES=whatsapp e WHATSAPP_API_URL=http://pgo_evolution:8080.

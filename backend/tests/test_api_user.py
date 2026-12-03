@@ -1,5 +1,7 @@
 from fastapi.testclient import TestClient
 from app.main import app
+from app.config import settings
+from PIL import Image
 import random
 import io
 
@@ -18,13 +20,15 @@ def create_authenticated_student():
     headers = {"Authorization": f"Bearer {token}"}
     return email, headers
 
-def test_create_user():
+def test_create_user(monkeypatch):
+    monkeypatch.setattr(settings, "ADVISOR_SIGNUP_CODE", "codigo-teste")
     email = f"user_{random.randint(1000, 9999)}@example.com"
     response = client.post("/users/", json={
         "name": "Api User",
         "email": email,
         "type": "advisor",
-        "password": "strongpassword123"
+        "password": "strongpassword123",
+        "signup_code": "codigo-teste",
     })
     assert response.status_code == 200
     assert response.json()["email"] == email
@@ -51,7 +55,9 @@ def test_read_and_update_user_me():
 
 def test_avatar_crud_me():
     _, headers = create_authenticated_student()
-    fake_image = io.BytesIO(b"fake image bytes")
+    fake_image = io.BytesIO()
+    Image.new("RGB", (8, 8), "blue").save(fake_image, format="PNG")
+    fake_image.seek(0)
     upload_resp = client.post(
         "/users/me/avatar",
         headers=headers,

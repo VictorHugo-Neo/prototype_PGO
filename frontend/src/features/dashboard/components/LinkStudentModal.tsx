@@ -5,6 +5,7 @@ import { guidanceService } from '../../../services/api';
 import type { AvailableStudent, StudentGuidance } from '../../../types';
 import { SelectedStudentCard } from './SelectedStudentCard';
 import { StudentSearchCombobox } from './StudentSearchCombobox';
+import { MIN_STUDENT_SEARCH_LENGTH } from './studentSearch';
 import { DefenseDatePicker } from './DefenseDatePicker';
 import { LinkStudentSuccessView, type CreatedGuidanceSummary } from './LinkStudentSuccessView';
 
@@ -60,27 +61,38 @@ export function LinkStudentModal({ isOpen, onClose, onLink }: LinkStudentModalPr
     onClose();
   }, [resetForm, onClose]);
 
+  // A API só busca com 3+ caracteres e devolve no máximo 20 alunos, então a busca vai ao servidor a cada digitação.
   useEffect(() => {
     if (!isOpen) return;
 
+    const term = searchQuery.trim();
+    if (term.length < MIN_STUDENT_SEARCH_LENGTH) {
+      setAvailableStudents([]);
+      setIsLoadingStudents(false);
+      return;
+    }
+
     let isMounted = true;
     setIsLoadingStudents(true);
-    guidanceService
-      .getAvailableStudents()
-      .then((students) => {
-        if (isMounted) setAvailableStudents(students);
-      })
-      .catch(() => {
-        if (isMounted) setAvailableStudents([]);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoadingStudents(false);
-      });
+    const timer = setTimeout(() => {
+      guidanceService
+        .getAvailableStudents(term)
+        .then((students) => {
+          if (isMounted) setAvailableStudents(students);
+        })
+        .catch(() => {
+          if (isMounted) setAvailableStudents([]);
+        })
+        .finally(() => {
+          if (isMounted) setIsLoadingStudents(false);
+        });
+    }, 250);
 
     return () => {
       isMounted = false;
+      clearTimeout(timer);
     };
-  }, [isOpen]);
+  }, [isOpen, searchQuery]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -95,7 +107,7 @@ export function LinkStudentModal({ isOpen, onClose, onLink }: LinkStudentModalPr
 
   const filteredCandidates = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return availableStudents.slice(0, 6);
+    if (q.length < MIN_STUDENT_SEARCH_LENGTH) return [];
     return availableStudents
       .filter((s) => s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q))
       .slice(0, 8);

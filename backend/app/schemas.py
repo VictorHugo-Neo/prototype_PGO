@@ -16,7 +16,8 @@ class TaskBase(BaseModel):
     order: Optional[int] = 0
 
 class UserCreate(UserBase):
-    password: str  
+    password: str
+    signup_code: Optional[str] = None
 
 class UserResponse(UserBase):
     id: int

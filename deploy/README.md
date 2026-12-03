@@ -38,6 +38,13 @@ cd /opt/pgo && git pull && docker compose up -d --build --no-deps web
    colar `deploy/Caddyfile` no fim de `/opt/caddy/Caddyfile` e rodar
    `docker compose up -d` em `/opt/caddy` (recria o Caddy com a nova rede).
 
+## Cadastro de orientadores
+
+Alunos se cadastram livremente. Orientadores precisam do código em
+`ADVISOR_SIGNUP_CODE` no `.env` (vazio fecha o cadastro de orientador). Para
+trocar o código: editar o `.env` e rodar `docker compose up -d api`. Quem já se
+cadastrou não é afetado.
+
 ## Backup
 
 `deploy/backup.sh` gera dump do banco e cópia dos arquivos em `/opt/pgo/backups`

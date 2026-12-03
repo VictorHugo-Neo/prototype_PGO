@@ -4,6 +4,7 @@ from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import Paragraph, Table, TableStyle
 from .... import models
+from ..text import esc
 from ..constants import (
     COLOR_BG_CARD,
     COLOR_BORDER_LIGHT,
@@ -54,26 +55,26 @@ def build_meta_table(guidance: models.Guidance, styles: Dict[str, ParagraphStyle
     start_str = format_date(guidance.created_at, include_time=False) if guidance.created_at else "Data não registrada"
 
     advisor_html = (
-        f"<b>Orientador(a):</b> {guidance.advisor.name}<br/>"
-        f"<b>E-mail:</b> {guidance.advisor.email}<br/>"
+        f"<b>Orientador(a):</b> {esc(guidance.advisor.name)}<br/>"
+        f"<b>E-mail:</b> {esc(guidance.advisor.email)}<br/>"
     )
     if getattr(guidance, "coadvisor", None):
-        advisor_html += f"<b>Coorientador(a):</b> {guidance.coadvisor.name}<br/>"
+        advisor_html += f"<b>Coorientador(a):</b> {esc(guidance.coadvisor.name)}<br/>"
     advisor_html += f"<b>Previsão de Banca:</b> {defense_str}"
 
     col_w = CONTENT_WIDTH / 2.0
     content = [
         [
             Paragraph(
-                f"<b>Aluno(a):</b> {guidance.student.name}<br/>"
-                f"<b>E-mail:</b> {guidance.student.email}<br/>"
+                f"<b>Aluno(a):</b> {esc(guidance.student.name)}<br/>"
+                f"<b>E-mail:</b> {esc(guidance.student.email)}<br/>"
                 f"<b>Início da Orientação:</b> {start_str}",
                 styles["meta_text"],
             ),
             Paragraph(advisor_html, styles["meta_text"]),
         ],
         [
-            Paragraph(f"<b>Tema da Pesquisa:</b> {guidance.theme}", styles["meta_text"]),
+            Paragraph(f"<b>Tema da Pesquisa:</b> {esc(guidance.theme)}", styles["meta_text"]),
             "",
         ],
     ]

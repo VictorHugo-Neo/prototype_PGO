@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     WHATSAPP_INSTANCE_ID: str = "pgo"
     WHATSAPP_PROVIDER: str = "evolution"
     PUBLIC_URL: str = "https://pgo.tearweb.com"
+    # Código exigido para cadastro como orientador. Vazio: ninguém se cadastra como orientador.
+    ADVISOR_SIGNUP_CODE: str = ""
     model_config = ConfigDict(
         env_file=".env",
         extra ="ignore"

@@ -2,6 +2,7 @@ from typing import Dict, List
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import Paragraph, Spacer, Table, TableStyle
 from .... import models
+from ..text import esc
 from ..constants import (
     COLOR_BG_CARD,
     COLOR_BORDER,
@@ -51,11 +52,11 @@ def build_meetings_section(
 
     for m in meetings:
         cfg = MEETING_STATUS_MAP.get(m.status, {"label": m.status.title(), "color": "#475569"})
-        status_html = f"<font color='{cfg['color']}'><b>{cfg['label']}</b></font>"
+        status_html = f"<font color='{cfg['color']}'><b>{esc(cfg['label'])}</b></font>"
         rows.append(
             [
                 Paragraph(format_date(m.date, include_time=True), styles["table_cell"]),
-                Paragraph(m.topic, styles["table_cell"]),
+                Paragraph(esc(m.topic), styles["table_cell"]),
                 Paragraph(status_html, styles["table_cell"]),
             ]
         )

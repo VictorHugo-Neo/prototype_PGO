@@ -83,6 +83,7 @@ export const authService = {
       password: data.password,
       name: data.name,
       type: data.type,
+      signup_code: data.signup_code,
     });
     return response.data;
   },

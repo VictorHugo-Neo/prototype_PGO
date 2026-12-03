@@ -1,3 +1,4 @@
+import hmac
 from passlib.context import CryptContext
 from datetime import datetime, timedelta
 from typing import Optional
@@ -25,3 +26,14 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
+
+
+def is_valid_advisor_signup_code(code: Optional[str]) -> bool:
+    """Confere o código de convite de orientador em tempo constante.
+
+    Sem ADVISOR_SIGNUP_CODE configurado, o cadastro como orientador fica fechado.
+    """
+    expected = settings.ADVISOR_SIGNUP_CODE
+    if not expected or not code:
+        return False
+    return hmac.compare_digest(code.encode(), expected.encode())

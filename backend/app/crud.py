@@ -8,6 +8,13 @@ from .security import get_password_hash
 def get_user_by_email(db: Session, email: str):
     return db.query(models.User).filter(models.User.email == email).first()
 
+def ensure_signup_allowed(user: schemas.UserCreate) -> None:
+    """Cadastro como orientador exige o código de convite (ADVISOR_SIGNUP_CODE)."""
+    from fastapi import HTTPException
+
+    if user.type == models.TypeUser.ADVISOR and not security.is_valid_advisor_signup_code(user.signup_code):
+        raise HTTPException(status_code=403, detail="Código de convite de orientador inválido.")
+
 def create_user(db: Session, user: schemas.UserCreate):
     hashed_pwd = get_password_hash(user.password)
     db_user = models.User(

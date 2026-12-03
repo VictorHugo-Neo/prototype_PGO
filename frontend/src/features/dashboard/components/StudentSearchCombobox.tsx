@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { MIN_STUDENT_SEARCH_LENGTH } from './studentSearch';
 import { Search, Loader2, UserCheck } from 'lucide-react';
 import type { AvailableStudent } from '../../../types';
 
@@ -101,7 +102,9 @@ export function StudentSearchCombobox({
         >
           {candidates.length === 0 && !isEmailPattern ? (
             <div className="p-3 text-center text-xs text-gray-500">
-              Nenhum aluno encontrado. Digite o e-mail completo para vincular.
+              {searchQuery.trim().length < MIN_STUDENT_SEARCH_LENGTH
+                ? `Digite ao menos ${MIN_STUDENT_SEARCH_LENGTH} letras do nome ou e-mail do aluno.`
+                : 'Nenhum aluno encontrado. Digite o e-mail completo para vincular.'}
             </div>
           ) : (
             candidates.map((candidate, idx) => (

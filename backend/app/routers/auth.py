@@ -9,6 +9,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/signup", response_model=schemas.UserResponse, status_code=status.HTTP_201_CREATED)
 def signup(user: schemas.UserCreate, db: Session = Depends(get_db)):
+    crud.ensure_signup_allowed(user)
     user_exist = crud.get_user_by_email(db, email=user.email)
     if user_exist:
         raise HTTPException(status_code=400, detail="Email já cadastrado")

@@ -43,7 +43,11 @@ def test_guidance_link_and_available_students_flow():
         assert res.status_code == 403
 
         app.dependency_overrides[deps.get_current_user] = lambda: advisor
-        res = client.get("/guidances/available-students")
+        res_no_query = client.get("/guidances/available-students")
+        assert res_no_query.status_code == 200
+        assert res_no_query.json() == []
+
+        res = client.get(f"/guidances/available-students?q={suffix}")
         assert res.status_code == 200
         data = res.json()
         student1_entry = next((s for s in data if s["id"] == student1.id), None)
@@ -73,7 +77,7 @@ def test_guidance_link_and_available_students_flow():
         assert len(columns) == 3
         assert [c["slug"] for c in columns] == ["pending", "in_progress", "completed"]
 
-        res_after = client.get("/guidances/available-students")
+        res_after = client.get(f"/guidances/available-students?q={suffix}")
         assert res_after.status_code == 200
         data_after = res_after.json()
         student1_after = next((s for s in data_after if s["id"] == student1.id), None)
