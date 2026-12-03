@@ -196,10 +196,12 @@ describe('KanbanColumn Role Permissions', () => {
       </DragDropContext>
     );
 
-    expect(screen.getByTitle(/editar coluna/i)).toBeInTheDocument();
-    expect(screen.getByTitle(/excluir coluna/i)).toBeInTheDocument();
-    expect(screen.getByTitle(/mover coluna para a esquerda/i)).toBeInTheDocument();
-    expect(screen.getByTitle(/mover coluna para a direita/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /mais ações da coluna/i }));
+
+    expect(screen.getByRole('menuitem', { name: /editar coluna/i })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /excluir coluna/i })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /mover para a esquerda/i })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /mover para a direita/i })).toBeInTheDocument();
   });
 
   it('hides advisor management controls when isAdvisor is false (student view)', () => {
@@ -223,9 +225,7 @@ describe('KanbanColumn Role Permissions', () => {
       </DragDropContext>
     );
 
-    expect(screen.queryByTitle(/editar coluna/i)).not.toBeInTheDocument();
-    expect(screen.queryByTitle(/excluir coluna/i)).not.toBeInTheDocument();
-    expect(screen.queryByTitle(/mover coluna para a esquerda/i)).not.toBeInTheDocument();
-    expect(screen.queryByTitle(/mover coluna para a direita/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /mais ações da coluna/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
   });
 });

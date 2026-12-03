@@ -1,12 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Clock,
   PlayCircle,
   CheckCircle,
   Plus,
   KanbanSquare,
-  Loader2,
-  X,
   Filter,
   GraduationCap,
   User,
@@ -14,15 +12,23 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  LayoutList,
+  Rows3,
+  Rows2,
+  ChevronsDownUp,
+  ChevronsUpDown,
 } from 'lucide-react';
 import { DragDropContext, type DropResult } from '@hello-pangea/dnd';
 import type { Task, TaskStatus, KanbanColumn as KanbanColumnItem, KanbanColumnUpdatePayload } from '../../../types';
 import { KanbanColumn, LANE_WIDTH } from './KanbanColumn';
+import { KanbanListView } from './KanbanListView';
+import { AddColumnForm } from './AddColumnForm';
 import { EditColumnModal } from './EditColumnModal';
 import { DeleteColumnModal } from './DeleteColumnModal';
 import { GuidanceSectionTitle } from './GuidanceSectionTitle';
-import { KANBAN_COLOR_OPTIONS } from '../constants/kanbanColors';
 import { useHorizontalScroll } from '../hooks/useHorizontalScroll';
+import { useKanbanPreferences, type KanbanView } from '../hooks/useKanbanPreferences';
+import { getTaskOrigin } from '../utils/taskMeta';
 
 interface KanbanBoardProps {
   tasks: Task[];
@@ -51,6 +57,9 @@ const TOOLBAR_ARROW =
 const EDGE_ARROW =
   'absolute top-28 z-20 hidden h-10 w-10 sm:flex items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-[0_4px_12px_-2px_rgb(15_23_42/0.18)] transition-all hover:bg-white hover:text-blue-700 active:scale-95 cursor-pointer';
 
+const TOOL_BTN =
+  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 shadow-2xs transition-all hover:border-slate-300 hover:text-slate-900 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:h-8';
+
 const CREATOR_FILTERS = [
   { value: 'all', label: 'Todas as origens' },
   { value: 'advisor', label: 'Orientador' },
@@ -60,8 +69,13 @@ const CREATOR_FILTERS = [
 
 type CreatorFilter = (typeof CREATOR_FILTERS)[number]['value'];
 
+const VIEW_OPTIONS: { value: KanbanView; label: string; icon: typeof Columns3 }[] = [
+  { value: 'board', label: 'Quadro', icon: Columns3 },
+  { value: 'list', label: 'Lista', icon: LayoutList },
+];
+
 const FILTER_BTN =
-  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 active:scale-95';
+  'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 active:scale-95';
 
 function getColumnIcon(slug: string) {
   switch (slug) {
@@ -89,43 +103,36 @@ export function KanbanBoard({
   onMoveColumn,
 }: KanbanBoardProps) {
   const [isAddingColumn, setIsAddingColumn] = useState(false);
-  const [newColumnTitle, setNewColumnTitle] = useState('');
-  const [selectedColor, setSelectedColor] = useState('bg-purple-50');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
   const [editingColumn, setEditingColumn] = useState<KanbanColumnItem | null>(null);
   const [deletingColumn, setDeletingColumn] = useState<KanbanColumnItem | null>(null);
   const [creatorFilter, setCreatorFilter] = useState<CreatorFilter>('all');
-
-  const countCoadvisor = tasks.filter((t) => t.creator_role === 'coadvisor').length;
-  const countAdvisor = tasks.filter((t) => t.creator_role === 'advisor' || (!t.creator_role && t.creator?.type === 'advisor')).length;
-  const countStudent = tasks.filter((t) => t.creator_role === 'student' || (!t.creator_role && t.creator?.type === 'student')).length;
-
-  const filteredTasks = tasks.filter((t) => {
-    if (creatorFilter === 'coadvisor') return t.creator_role === 'coadvisor';
-    if (creatorFilter === 'advisor') return t.creator_role === 'advisor' || (!t.creator_role && t.creator?.type === 'advisor');
-    if (creatorFilter === 'student') return t.creator_role === 'student' || (!t.creator_role && t.creator?.type === 'student');
-    return true;
-  });
+  const addColumnRef = useRef<HTMLDivElement>(null);
 
   const displayColumns = columns && columns.length > 0 ? columns : DEFAULT_COLUMNS;
+  const prefs = useKanbanPreferences(String(displayColumns[0]?.guidance_id ?? 'default'));
+  const { view, compact } = prefs;
+  const isBoard = view === 'board';
+
+  const filterCounts: Record<CreatorFilter, number> = { all: tasks.length, advisor: 0, coadvisor: 0, student: 0 };
+  tasks.forEach((t) => {
+    const origin = getTaskOrigin(t);
+    if (origin) filterCounts[origin] += 1;
+  });
+
+  const filteredTasks = creatorFilter === 'all' ? tasks : tasks.filter((t) => getTaskOrigin(t) === creatorFilter);
+  const tasksByColumn = (slug: string) => filteredTasks.filter((t) => t.status === slug);
+
   const {
     scrollerRef,
     trackRef,
     canScrollLeft,
     canScrollRight,
-    hasOverflow,
+    hasOverflow: boardOverflow,
     activeIndex,
     scrollByPage,
     scrollToIndex,
-  } = useHorizontalScroll(displayColumns.length);
-
-  const filterCounts: Record<CreatorFilter, number> = {
-    all: tasks.length,
-    advisor: countAdvisor,
-    coadvisor: countCoadvisor,
-    student: countStudent,
-  };
+  } = useHorizontalScroll(isBoard ? displayColumns.length : 0);
+  const hasOverflow = isBoard && boardOverflow;
 
   const stepTabsRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -136,36 +143,25 @@ export function KanbanBoard({
     strip.scrollTo({ left: Math.max(0, target), behavior: 'auto' });
   }, [activeIndex]);
 
-  const handleCreateColumn = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newColumnTitle.trim() || !onAddColumn || isSubmitting) return;
+  useEffect(() => {
+    if (isAddingColumn) addColumnRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'end' });
+  }, [isAddingColumn, view]);
 
-    setIsSubmitting(true);
-    try {
-      await onAddColumn(newColumnTitle.trim(), selectedColor);
-      setNewColumnTitle('');
-      setSelectedColor('bg-purple-50');
-      setIsAddingColumn(false);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const allSlugs = displayColumns.map((c) => c.slug);
+  const allCollapsed = allSlugs.every((s) => prefs.isCollapsed(s));
+  const canCreateColumn = Boolean(isAdvisor && onAddColumn);
+  const firstStatus = displayColumns[0]?.slug as TaskStatus;
 
-  const handleMoveLeft = (col: KanbanColumnItem) => {
-    if (onMoveColumn) {
-      onMoveColumn(col.id, 'left');
-    }
-  };
+  const handleMoveLeft = onMoveColumn ? (col: KanbanColumnItem) => onMoveColumn(col.id, 'left') : undefined;
+  const handleMoveRight = onMoveColumn ? (col: KanbanColumnItem) => onMoveColumn(col.id, 'right') : undefined;
+  const handleEdit = onUpdateColumn ? (col: KanbanColumnItem) => setEditingColumn(col) : undefined;
+  const handleDelete = onDeleteColumn ? (col: KanbanColumnItem) => setDeletingColumn(col) : undefined;
 
-  const handleMoveRight = (col: KanbanColumnItem) => {
-    if (onMoveColumn) {
-      onMoveColumn(col.id, 'right');
-    }
-  };
+  const deletingColumnTasksCount = deletingColumn ? tasks.filter((t) => t.status === deletingColumn.slug).length : 0;
 
-  const deletingColumnTasksCount = deletingColumn
-    ? tasks.filter((t) => t.status === deletingColumn.slug).length
-    : 0;
+  const addColumnForm = onAddColumn && (
+    <AddColumnForm onSubmit={(title, color) => onAddColumn(title, color)} onCancel={() => setIsAddingColumn(false)} />
+  );
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
@@ -174,91 +170,152 @@ export function KanbanBoard({
           <GuidanceSectionTitle
             icon={Columns3}
             title="Quadro de Tarefas"
-            description="Arraste as tarefas entre as etapas para atualizar o andamento"
+            description={isBoard ? 'Arraste as tarefas entre as etapas para atualizar o andamento' : 'Tarefas agrupadas por etapa · arraste para mudar de etapa'}
             actions={
-              <>
-              <label className="relative flex h-10 items-center rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 shadow-2xs focus-within:ring-2 focus-within:ring-blue-500 sm:hidden">
-                <Filter size={14} className="pointer-events-none absolute left-3 text-slate-500" aria-hidden="true" />
-                <span className="sr-only">Filtrar tarefas por autor</span>
-                <select
-                  value={creatorFilter}
-                  onChange={(e) => setCreatorFilter(e.target.value as CreatorFilter)}
-                  className="h-full w-full appearance-none rounded-lg bg-transparent pr-9 pl-9 text-xs font-medium text-slate-800 outline-none"
-                >
-                  {CREATOR_FILTERS.map((f) => (
-                    <option key={f.value} value={f.value}>
-                      {f.label} ({filterCounts[f.value]})
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown size={14} className="pointer-events-none absolute right-3 text-slate-400" aria-hidden="true" />
-              </label>
-              <div className="hidden sm:block">
-                <div
-                  role="toolbar"
-                  aria-label="Filtrar tarefas por autor"
-                  data-tour="kanban-filter"
-                  className="flex w-max items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 text-xs font-medium text-slate-600 shadow-2xs"
-                >
-                  <span className="flex items-center gap-1 px-2 text-slate-500">
-                    <Filter size={13} aria-hidden="true" /> Origem:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setCreatorFilter('all')}
-                    aria-pressed={creatorFilter === 'all'}
-                    className={`${FILTER_BTN} focus-visible:ring-blue-500 ${
-                      creatorFilter === 'all'
-                        ? 'bg-slate-900 text-white font-semibold'
-                        : 'hover:bg-slate-100 hover:text-slate-900'
-                    }`}
-                  >
-                    Todas <span className="tabular-nums opacity-70">({tasks.length})</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCreatorFilter('advisor')}
-                    aria-pressed={creatorFilter === 'advisor'}
-                    className={`${FILTER_BTN} focus-visible:ring-purple-500 ${
-                      creatorFilter === 'advisor'
-                        ? 'bg-purple-50 text-purple-700 font-semibold ring-1 ring-purple-200'
-                        : 'hover:bg-purple-50/70 hover:text-purple-700'
-                    }`}
-                  >
-                    <GraduationCap size={13} className="text-purple-600" aria-hidden="true" />
-                    Orientador <span className="tabular-nums opacity-70">({countAdvisor})</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCreatorFilter('coadvisor')}
-                    aria-pressed={creatorFilter === 'coadvisor'}
-                    className={`${FILTER_BTN} focus-visible:ring-indigo-500 ${
-                      creatorFilter === 'coadvisor'
-                        ? 'bg-indigo-50 text-indigo-700 font-semibold ring-1 ring-indigo-200'
-                        : 'hover:bg-indigo-50/70 hover:text-indigo-700'
-                    }`}
-                  >
-                    <GraduationCap size={13} className="text-indigo-600" aria-hidden="true" />
-                    Coorientador <span className="tabular-nums opacity-70">({countCoadvisor})</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCreatorFilter('student')}
-                    aria-pressed={creatorFilter === 'student'}
-                    className={`${FILTER_BTN} focus-visible:ring-emerald-500 ${
-                      creatorFilter === 'student'
-                        ? 'bg-emerald-50 text-emerald-700 font-semibold ring-1 ring-emerald-200'
-                        : 'hover:bg-emerald-50/70 hover:text-emerald-700'
-                    }`}
-                  >
-                    <User size={13} className="text-emerald-600" aria-hidden="true" />
-                    Aluno <span className="tabular-nums opacity-70">({countStudent})</span>
-                  </button>
+              (canCreateColumn || onOpenCreateTask) && (
+                <div className="flex items-center gap-2">
+                  {canCreateColumn && (
+                    <button
+                      type="button"
+                      onClick={() => setIsAddingColumn(true)}
+                      data-tour="kanban-add-column"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-2xs transition-all hover:border-slate-300 hover:text-slate-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:h-9"
+                    >
+                      <Plus size={16} aria-hidden="true" /> Nova coluna
+                    </button>
+                  )}
+                  {onOpenCreateTask && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenCreateTask(firstStatus)}
+                      className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-blue-700 hover:shadow active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:h-9 sm:flex-none"
+                    >
+                      <Plus size={16} aria-hidden="true" /> Nova tarefa
+                    </button>
+                  )}
                 </div>
-              </div>
-              </>
+              )
             }
           />
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="Modo de visualização" className="flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs">
+              {VIEW_OPTIONS.map(({ value, label, icon: Icon }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => prefs.setView(value)}
+                  aria-pressed={view === value}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:h-7 ${
+                    view === value ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon size={14} aria-hidden="true" /> {label}
+                </button>
+              ))}
+            </div>
+
+            <label className="relative flex h-9 min-w-0 flex-1 items-center rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 shadow-2xs focus-within:ring-2 focus-within:ring-blue-500 sm:hidden">
+              <Filter size={14} className="pointer-events-none absolute left-3 text-slate-500" aria-hidden="true" />
+              <span className="sr-only">Filtrar tarefas por autor</span>
+              <select
+                value={creatorFilter}
+                onChange={(e) => setCreatorFilter(e.target.value as CreatorFilter)}
+                className="h-full w-full appearance-none rounded-lg bg-transparent pr-9 pl-9 text-xs font-medium text-slate-800 outline-none"
+              >
+                {CREATOR_FILTERS.map((f) => (
+                  <option key={f.value} value={f.value}>
+                    {f.label} ({filterCounts[f.value]})
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={14} className="pointer-events-none absolute right-3 text-slate-400" aria-hidden="true" />
+            </label>
+
+            <div
+              role="toolbar"
+              aria-label="Filtrar tarefas por autor"
+              data-tour="kanban-filter"
+              className="hidden w-max items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium text-slate-600 shadow-2xs sm:flex"
+            >
+              <span className="flex items-center gap-1 px-2 text-slate-500">
+                <Filter size={13} aria-hidden="true" /> Origem:
+              </span>
+              <button
+                type="button"
+                onClick={() => setCreatorFilter('all')}
+                aria-pressed={creatorFilter === 'all'}
+                className={`${FILTER_BTN} focus-visible:ring-blue-500 ${
+                  creatorFilter === 'all' ? 'bg-slate-100 text-slate-900 font-semibold' : 'hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                Todas <span className="tabular-nums opacity-70">({tasks.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreatorFilter('advisor')}
+                aria-pressed={creatorFilter === 'advisor'}
+                className={`${FILTER_BTN} focus-visible:ring-purple-500 ${
+                  creatorFilter === 'advisor'
+                    ? 'bg-purple-50 text-purple-700 font-semibold ring-1 ring-purple-200'
+                    : 'hover:bg-purple-50/70 hover:text-purple-700'
+                }`}
+              >
+                <GraduationCap size={13} className="text-purple-600" aria-hidden="true" />
+                Orientador <span className="tabular-nums opacity-70">({filterCounts.advisor})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreatorFilter('coadvisor')}
+                aria-pressed={creatorFilter === 'coadvisor'}
+                className={`${FILTER_BTN} focus-visible:ring-indigo-500 ${
+                  creatorFilter === 'coadvisor'
+                    ? 'bg-indigo-50 text-indigo-700 font-semibold ring-1 ring-indigo-200'
+                    : 'hover:bg-indigo-50/70 hover:text-indigo-700'
+                }`}
+              >
+                <GraduationCap size={13} className="text-indigo-600" aria-hidden="true" />
+                Coorientador <span className="tabular-nums opacity-70">({filterCounts.coadvisor})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreatorFilter('student')}
+                aria-pressed={creatorFilter === 'student'}
+                className={`${FILTER_BTN} focus-visible:ring-emerald-500 ${
+                  creatorFilter === 'student'
+                    ? 'bg-emerald-50 text-emerald-700 font-semibold ring-1 ring-emerald-200'
+                    : 'hover:bg-emerald-50/70 hover:text-emerald-700'
+                }`}
+              >
+                <User size={13} className="text-emerald-600" aria-hidden="true" />
+                Aluno <span className="tabular-nums opacity-70">({filterCounts.student})</span>
+              </button>
+            </div>
+
+            <div className="ml-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => prefs.setCompact(!compact)}
+                aria-pressed={compact}
+                title={compact ? 'Mostrar detalhes das tarefas' : 'Ocultar descrições e mostrar só o essencial'}
+                className={`${TOOL_BTN} ${compact ? 'border-blue-200 bg-blue-50 text-blue-700 hover:border-blue-300 hover:text-blue-800' : ''}`}
+              >
+                {compact ? <Rows3 size={14} aria-hidden="true" /> : <Rows2 size={14} aria-hidden="true" />}
+                <span className="hidden md:inline">Compacto</span>
+                <span className="sr-only md:hidden">Modo compacto</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => prefs.setCollapsedAll(allCollapsed ? [] : allSlugs)}
+                title={allCollapsed ? 'Expandir todas as etapas' : 'Recolher todas as etapas'}
+                className={TOOL_BTN}
+              >
+                {allCollapsed ? <ChevronsUpDown size={14} aria-hidden="true" /> : <ChevronsDownUp size={14} aria-hidden="true" />}
+                <span className="hidden md:inline">{allCollapsed ? 'Expandir tudo' : 'Recolher tudo'}</span>
+                <span className="sr-only md:hidden">{allCollapsed ? 'Expandir todas as etapas' : 'Recolher todas as etapas'}</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <p className="sr-only" role="status" aria-live="polite">
@@ -267,269 +324,221 @@ export function KanbanBoard({
             : `Filtro aplicado: mostrando ${filteredTasks.length} de ${tasks.length} tarefas`}
         </p>
 
-        {hasOverflow && (
-          <nav
-            ref={stepTabsRef}
-            aria-label="Ir para etapa"
-            className="mt-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden"
-          >
-            {displayColumns.map((col, index) => {
-              const isActive = index === activeIndex;
-              const count = filteredTasks.filter((t) => t.status === col.slug).length;
-              return (
-                <button
-                  key={col.id || col.slug}
-                  type="button"
-                  aria-current={isActive ? 'step' : undefined}
-                  aria-controls={BOARD_SCROLLER_ID}
-                  onClick={() => scrollToIndex(index)}
-                  className={`inline-flex h-10 max-w-[12rem] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                    isActive
-                      ? 'border-blue-200 bg-blue-50 font-semibold text-blue-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <span className="truncate">{col.title}</span>
-                  <span className={`tabular-nums ${isActive ? 'text-blue-600' : 'text-slate-400'}`}>{count}</span>
-                </button>
-              );
-            })}
-          </nav>
+        {!isBoard && (
+          <div className="max-w-7xl w-full mx-auto mt-4 px-4 pb-8 sm:px-6">
+            <KanbanListView
+              columns={displayColumns}
+              tasksByColumn={tasksByColumn}
+              getIcon={getColumnIcon}
+              isCollapsed={prefs.isCollapsed}
+              onToggleCollapse={prefs.toggleCollapsed}
+              onTaskClick={onTaskClick}
+              onOpenCreateTask={onOpenCreateTask}
+              isAdvisor={isAdvisor}
+              compact={compact}
+              onEditColumn={handleEdit}
+              onDeleteColumn={handleDelete}
+              onMoveColumnLeft={handleMoveLeft}
+              onMoveColumnRight={handleMoveRight}
+            />
+            {canCreateColumn && isAddingColumn && (
+              <div ref={addColumnRef} className="mt-3 max-w-md">
+                {addColumnForm}
+              </div>
+            )}
+          </div>
         )}
 
-        <div className={`max-w-7xl w-full mx-auto mt-4 items-center justify-between gap-3 px-4 sm:flex sm:px-6 ${hasOverflow ? 'hidden' : 'flex'}`}>
-          <p className="text-xs text-slate-500">
-            {hasOverflow ? (
-              <>
-                Etapa <span className="font-semibold tabular-nums text-slate-700">{activeIndex + 1}</span> de{' '}
-                <span className="tabular-nums">{displayColumns.length}</span>
-                <span className="hidden sm:inline"> · deslize ou use as setas para ver as outras etapas</span>
-              </>
-            ) : (
-              <span className="tabular-nums">
-                {displayColumns.length} {displayColumns.length === 1 ? 'etapa' : 'etapas'}
-              </span>
+        {isBoard && (
+          <>
+            {hasOverflow && (
+              <nav
+                ref={stepTabsRef}
+                aria-label="Ir para etapa"
+                className="mt-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden"
+              >
+                {displayColumns.map((col, index) => {
+                  const isActive = index === activeIndex;
+                  return (
+                    <button
+                      key={col.id || col.slug}
+                      type="button"
+                      aria-current={isActive ? 'step' : undefined}
+                      aria-controls={BOARD_SCROLLER_ID}
+                      onClick={() => scrollToIndex(index)}
+                      className={`inline-flex h-10 max-w-[12rem] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                        isActive
+                          ? 'border-blue-200 bg-blue-50 font-semibold text-blue-700'
+                          : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <span className="truncate">{col.title}</span>
+                      <span className={`tabular-nums ${isActive ? 'text-blue-600' : 'text-slate-400'}`}>
+                        {tasksByColumn(col.slug).length}
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
             )}
-          </p>
-          {hasOverflow && (
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => scrollByPage('left')}
-                disabled={!canScrollLeft}
-                aria-controls={BOARD_SCROLLER_ID}
-                aria-label="Ver etapas anteriores"
-                className={TOOLBAR_ARROW}
-              >
-                <ChevronLeft size={16} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollByPage('right')}
-                disabled={!canScrollRight}
-                aria-controls={BOARD_SCROLLER_ID}
-                aria-label="Ver próximas etapas"
-                className={TOOLBAR_ARROW}
-              >
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            </div>
-          )}
-        </div>
 
-        <div className="relative mt-2">
-          <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-slate-50 to-transparent transition-opacity duration-200 sm:w-16 ${
-              canScrollLeft ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
-          <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-slate-50 to-transparent transition-opacity duration-200 sm:w-16 ${
-              canScrollRight ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
-          {canScrollLeft && (
-            <button
-              type="button"
-              onClick={() => scrollByPage('left')}
-              aria-controls={BOARD_SCROLLER_ID}
-              aria-label="Ver etapas anteriores"
-              tabIndex={-1}
-              className={`${EDGE_ARROW} left-3`}
-            >
-              <ChevronLeft size={20} aria-hidden="true" />
-            </button>
-          )}
-          {canScrollRight && (
-            <button
-              type="button"
-              onClick={() => scrollByPage('right')}
-              aria-controls={BOARD_SCROLLER_ID}
-              aria-label="Ver próximas etapas"
-              tabIndex={-1}
-              className={`${EDGE_ARROW} right-3 motion-safe:animate-[nudge-x_1.6s_ease-in-out_2]`}
-            >
-              <ChevronRight size={20} aria-hidden="true" />
-            </button>
-          )}
-
-        <div
-          id={BOARD_SCROLLER_ID}
-          ref={scrollerRef}
-          role="region"
-          aria-label="Etapas do quadro de tarefas. Use as setas do teclado para rolar para os lados."
-          tabIndex={0}
-          className="relative overflow-x-auto overscroll-x-contain [scrollbar-color:var(--color-slate-300)_transparent] [scrollbar-width:thin] snap-x snap-proximity scroll-px-4 pb-4 sm:snap-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
-        >
-          <div
-            ref={trackRef}
-            className="flex w-max min-w-full items-stretch gap-3 px-4 sm:gap-4 sm:px-6 lg:px-[max(1.5rem,calc((100%-80rem)/2+1.5rem))]"
-            data-tour="kanban-board"
-          >
-            {displayColumns.map((col, index) => (
-              <KanbanColumn
-                key={col.id || col.slug}
-                id={col.slug}
-                column={col}
-                tasks={filteredTasks.filter((t) => t.status === col.slug)}
-                color={col.color || 'bg-gray-100'}
-                icon={getColumnIcon(col.slug)}
-                onClickTask={onTaskClick}
-                onOpenCreateTask={onOpenCreateTask}
-                isAdvisor={isAdvisor}
-                canMoveLeft={index > 0}
-                canMoveRight={index < displayColumns.length - 1}
-                onEditColumn={onUpdateColumn ? () => setEditingColumn(col) : undefined}
-                onDeleteColumn={onDeleteColumn ? () => setDeletingColumn(col) : undefined}
-                onMoveColumnLeft={onMoveColumn ? handleMoveLeft : undefined}
-                onMoveColumnRight={onMoveColumn ? handleMoveRight : undefined}
-              />
-            ))}
-
-          {isAdvisor && onAddColumn && (
-            <div className={`${LANE_WIDTH} snap-start`} data-tour="kanban-add-column">
-              {!isAddingColumn ? (
-                <button
-                  type="button"
-                  onClick={() => setIsAddingColumn(true)}
-                  className="w-full h-28 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl flex flex-col items-center justify-center gap-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50/50 hover:shadow-xs active:scale-[0.99] transition-all font-medium text-sm group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  <div className="w-9 h-9 rounded-full bg-white border border-gray-200 group-hover:border-blue-300 group-hover:scale-105 flex items-center justify-center text-gray-500 group-hover:text-blue-600 transition-all shadow-xs">
-                    <Plus size={18} />
-                  </div>
-                  <span>Adicionar Coluna</span>
-                </button>
-              ) : (
-                <form
-                  onSubmit={handleCreateColumn}
-                  className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3 animate-in fade-in duration-150"
-                >
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-semibold text-gray-800">Nova Coluna</h4>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsAddingColumn(false);
-                        setNewColumnTitle('');
-                      }}
-                      className="p-1 text-gray-400 hover:text-gray-700 rounded-md hover:bg-gray-100 transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500"
-                      aria-label="Cancelar adição de coluna"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-
-                  <div>
-                    <label htmlFor="new-column-title" className="block text-xs font-medium text-gray-600 mb-1">
-                      Título da Etapa *
-                    </label>
-                    <input
-                      id="new-column-title"
-                      type="text"
-                      required
-                      autoFocus
-                      maxLength={60}
-                      value={newColumnTitle}
-                      onChange={(e) => setNewColumnTitle(e.target.value)}
-                      placeholder="Ex: Revisão, Testes, Impedimentos..."
-                      className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 hover:border-gray-300 transition-colors"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1.5">
-                      Cor da Coluna
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {KANBAN_COLOR_OPTIONS.map((c) => (
-                        <button
-                          key={c.value}
-                          type="button"
-                          onClick={() => setSelectedColor(c.value)}
-                          title={c.label}
-                          aria-label={`Cor ${c.label}`}
-                          className={`w-7 h-7 sm:w-6 sm:h-6 rounded-full ${c.value} border-2 cursor-pointer hover:scale-110 active:scale-95 ${
-                            selectedColor === c.value
-                              ? 'ring-2 ring-blue-500 ring-offset-1 border-blue-500 scale-110'
-                              : `${c.border} hover:border-gray-400`
-                          } transition-all`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsAddingColumn(false);
-                        setNewColumnTitle('');
-                      }}
-                      className="px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-100 hover:text-gray-800 rounded-lg transition-all cursor-pointer active:scale-95"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={!newColumnTitle.trim() || isSubmitting}
-                      className="px-4 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg transition-all flex items-center gap-1.5 shadow-sm hover:shadow active:scale-95 cursor-pointer disabled:cursor-not-allowed"
-                    >
-                      {isSubmitting && <Loader2 size={13} className="animate-spin" />}
-                      {isSubmitting ? 'Salvando...' : 'Adicionar'}
-                    </button>
-                  </div>
-                </form>
+            <div className={`max-w-7xl w-full mx-auto mt-3 items-center justify-between gap-3 px-4 sm:flex sm:px-6 ${hasOverflow ? 'hidden' : 'flex'}`}>
+              <p className="text-xs text-slate-500">
+                {hasOverflow ? (
+                  <>
+                    Etapa <span className="font-semibold tabular-nums text-slate-700">{activeIndex + 1}</span> de{' '}
+                    <span className="tabular-nums">{displayColumns.length}</span>
+                    <span className="hidden sm:inline"> · deslize ou use as setas para ver as outras etapas</span>
+                  </>
+                ) : (
+                  <span className="tabular-nums">
+                    {displayColumns.length} {displayColumns.length === 1 ? 'etapa' : 'etapas'}
+                  </span>
+                )}
+              </p>
+              {hasOverflow && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => scrollByPage('left')}
+                    disabled={!canScrollLeft}
+                    aria-controls={BOARD_SCROLLER_ID}
+                    aria-label="Ver etapas anteriores"
+                    className={TOOLBAR_ARROW}
+                  >
+                    <ChevronLeft size={16} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollByPage('right')}
+                    disabled={!canScrollRight}
+                    aria-controls={BOARD_SCROLLER_ID}
+                    aria-label="Ver próximas etapas"
+                    className={TOOLBAR_ARROW}
+                  >
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
               )}
             </div>
-          )}
-          </div>
-        </div>
-        </div>
 
-        {hasOverflow && (
-          <nav aria-label="Ir para etapa" className="hidden flex-wrap items-center justify-center gap-0.5 px-4 pb-8 sm:flex">
-            {displayColumns.map((col, index) => (
-              <button
-                key={col.id || col.slug}
-                type="button"
-                onClick={() => scrollToIndex(index)}
-                aria-label={`Ir para a etapa ${col.title}`}
-                aria-current={index === activeIndex ? 'step' : undefined}
-                title={col.title}
-                className="group flex h-6 min-w-6 items-center justify-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            <div className="relative mt-2">
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-slate-50 to-transparent transition-opacity duration-200 sm:w-16 ${
+                  canScrollLeft ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-slate-50 to-transparent transition-opacity duration-200 sm:w-16 ${
+                  canScrollRight ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+              {canScrollLeft && (
+                <button
+                  type="button"
+                  onClick={() => scrollByPage('left')}
+                  aria-controls={BOARD_SCROLLER_ID}
+                  aria-label="Ver etapas anteriores"
+                  tabIndex={-1}
+                  className={`${EDGE_ARROW} left-3`}
+                >
+                  <ChevronLeft size={20} aria-hidden="true" />
+                </button>
+              )}
+              {canScrollRight && (
+                <button
+                  type="button"
+                  onClick={() => scrollByPage('right')}
+                  aria-controls={BOARD_SCROLLER_ID}
+                  aria-label="Ver próximas etapas"
+                  tabIndex={-1}
+                  className={`${EDGE_ARROW} right-3 motion-safe:animate-[nudge-x_1.6s_ease-in-out_2]`}
+                >
+                  <ChevronRight size={20} aria-hidden="true" />
+                </button>
+              )}
+
+              <div
+                id={BOARD_SCROLLER_ID}
+                ref={scrollerRef}
+                role="region"
+                aria-label="Etapas do quadro de tarefas. Use as setas do teclado para rolar para os lados."
+                tabIndex={0}
+                className="relative overflow-x-auto overscroll-x-contain [scrollbar-color:var(--color-slate-300)_transparent] [scrollbar-width:thin] snap-x snap-proximity scroll-px-4 pb-4 sm:snap-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
               >
-                <span
-                  className={`block h-2 rounded-full transition-all duration-200 ${
-                    index === activeIndex ? 'w-5 bg-blue-600' : 'w-2 bg-slate-300 group-hover:bg-slate-400'
-                  }`}
-                />
-              </button>
-            ))}
-          </nav>
+                <div
+                  ref={trackRef}
+                  className="flex w-max min-w-full items-stretch gap-3 px-4 sm:gap-4 sm:px-6 lg:px-[max(1.5rem,calc((100%-80rem)/2+1.5rem))]"
+                  data-tour="kanban-board"
+                >
+                  {displayColumns.map((col, index) => (
+                    <KanbanColumn
+                      key={col.id || col.slug}
+                      id={col.slug}
+                      column={col}
+                      tasks={tasksByColumn(col.slug)}
+                      color={col.color || 'bg-gray-100'}
+                      icon={getColumnIcon(col.slug)}
+                      onClickTask={onTaskClick}
+                      onOpenCreateTask={onOpenCreateTask}
+                      isAdvisor={isAdvisor}
+                      canMoveLeft={index > 0}
+                      canMoveRight={index < displayColumns.length - 1}
+                      onEditColumn={handleEdit}
+                      onDeleteColumn={handleDelete}
+                      onMoveColumnLeft={handleMoveLeft}
+                      onMoveColumnRight={handleMoveRight}
+                      collapsed={prefs.isCollapsed(col.slug)}
+                      onToggleCollapse={() => prefs.toggleCollapsed(col.slug)}
+                      compact={compact}
+                    />
+                  ))}
+
+                  {canCreateColumn && (
+                    <div ref={addColumnRef} className={`${LANE_WIDTH} snap-start`}>
+                      {isAddingColumn ? (
+                        addColumnForm
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setIsAddingColumn(true)}
+                          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 text-sm font-medium text-slate-500 transition-all hover:border-blue-500 hover:bg-blue-50/50 hover:text-blue-600 active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                        >
+                          <Plus size={16} aria-hidden="true" /> Adicionar coluna
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {hasOverflow && (
+              <nav aria-label="Ir para etapa" className="hidden flex-wrap items-center justify-center gap-0.5 px-4 pb-8 sm:flex">
+                {displayColumns.map((col, index) => (
+                  <button
+                    key={col.id || col.slug}
+                    type="button"
+                    onClick={() => scrollToIndex(index)}
+                    aria-label={`Ir para a etapa ${col.title}`}
+                    aria-current={index === activeIndex ? 'step' : undefined}
+                    title={col.title}
+                    className="group flex h-6 min-w-6 items-center justify-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  >
+                    <span
+                      className={`block h-2 rounded-full transition-all duration-200 ${
+                        index === activeIndex ? 'w-5 bg-blue-600' : 'w-2 bg-slate-300 group-hover:bg-slate-400'
+                      }`}
+                    />
+                  </button>
+                ))}
+              </nav>
+            )}
+            <div className={`pb-6 ${hasOverflow ? 'sm:hidden' : 'sm:pb-8'}`} />
+          </>
         )}
-        <div className={`pb-6 ${hasOverflow ? 'sm:hidden' : 'sm:pb-8'}`} />
       </section>
 
       {onUpdateColumn && (
