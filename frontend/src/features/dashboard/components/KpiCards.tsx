@@ -28,7 +28,7 @@ export function KpiCards({ stats }: KpiCardsProps) {
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
+      <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
         <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
           <p className="text-[11px] sm:text-xs text-gray-500 font-semibold tracking-wide uppercase leading-snug">Total de Alunos</p>
           <div className="hidden sm:flex w-8 h-8 rounded-lg shrink-0 bg-blue-50/80 text-blue-600 items-center justify-center">
@@ -41,7 +41,7 @@ export function KpiCards({ stats }: KpiCardsProps) {
         </div>
       </div>
 
-      <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
+      <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
         <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
           <p className="text-[11px] sm:text-xs text-gray-500 font-semibold tracking-wide uppercase leading-snug">Tarefas Concluídas</p>
           <div className="hidden sm:flex w-8 h-8 rounded-lg shrink-0 bg-emerald-50/80 text-emerald-600 items-center justify-center">
@@ -69,7 +69,7 @@ export function KpiCards({ stats }: KpiCardsProps) {
         </div>
       </div>
 
-      <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
+      <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
         <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
           <p className="text-[11px] sm:text-xs text-gray-500 font-semibold tracking-wide uppercase leading-snug">Em Andamento (WIP)</p>
           <div className="hidden sm:flex w-8 h-8 rounded-lg shrink-0 bg-indigo-50/80 text-indigo-600 items-center justify-center">
@@ -82,7 +82,7 @@ export function KpiCards({ stats }: KpiCardsProps) {
         </div>
       </div>
 
-      <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
+      <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
         <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
           <p className="text-[11px] sm:text-xs text-gray-500 font-semibold tracking-wide uppercase leading-snug">Reuniões Pendentes</p>
           <div

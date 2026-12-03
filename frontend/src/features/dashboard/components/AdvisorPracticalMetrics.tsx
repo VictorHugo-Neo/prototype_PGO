@@ -33,7 +33,7 @@ export function AdvisorPracticalMetrics({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5" aria-label="Painel de usabilidade prática do orientador">
-      <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs flex flex-col justify-between min-w-0">
+      <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-2xl shadow-xs flex flex-col justify-between min-w-0">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pb-3 mb-2">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -145,7 +145,7 @@ export function AdvisorPracticalMetrics({
         )}
       </div>
 
-      <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs flex flex-col justify-between min-w-0">
+      <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-2xl shadow-xs flex flex-col justify-between min-w-0">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pb-3 mb-2">
             <div className="flex items-center gap-2.5 min-w-0">

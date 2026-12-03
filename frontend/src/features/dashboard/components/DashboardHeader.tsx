@@ -35,7 +35,7 @@ export function DashboardHeader({
         </p>
       </div>
 
-      <div className="flex items-center bg-white p-1 rounded-xl shadow-xs gap-0.5">
+      <div className="flex items-center bg-white border border-slate-200 p-1 rounded-xl shadow-xs gap-0.5">
         <HeaderUtilities onLogout={onLogout} onOpenGuide={onOpenGuide} navigate={navigate} />
       </div>
 
@@ -44,7 +44,7 @@ export function DashboardHeader({
           type="button"
           onClick={onOpenNotificationModal}
           data-tour="advisor-notify"
-          className="flex-1 lg:flex-none justify-center bg-white hover:bg-gray-50 text-gray-700 hover:text-blue-700 px-3.5 h-11 lg:h-10 rounded-xl flex items-center gap-2 text-sm font-semibold shadow-xs hover:shadow-sm transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 active:scale-[0.99]"
+          className="flex-1 lg:flex-none justify-center bg-white border border-slate-200 hover:bg-gray-50 text-gray-700 hover:text-blue-700 px-3.5 h-11 lg:h-10 rounded-xl flex items-center gap-2 text-sm font-semibold shadow-xs hover:shadow-sm transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 active:scale-[0.99]"
           title="Criar e enviar notificação para orientandos"
         >
           <BellRing size={16} className="text-blue-600 shrink-0" />

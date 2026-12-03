@@ -56,7 +56,7 @@ export function GuidanceFilterBar({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Buscar aluno ou tema..."
-          className="pl-9 pr-9 h-11 sm:h-10 bg-white rounded-xl text-base sm:text-xs outline-none focus:ring-2 focus:ring-blue-500/30 text-gray-800 placeholder-gray-500 w-full shadow-xs transition-all [&::-webkit-search-cancel-button]:hidden"
+          className="pl-9 pr-9 h-11 sm:h-10 bg-white border border-slate-200 rounded-xl text-base sm:text-xs outline-none focus:ring-2 focus:ring-blue-500/30 text-gray-800 placeholder-gray-500 w-full shadow-xs transition-all [&::-webkit-search-cancel-button]:hidden"
           aria-label="Buscar aluno ou tema"
         />
         {searchQuery && (
@@ -74,7 +74,7 @@ export function GuidanceFilterBar({
       <div
         role="group"
         aria-label="Filtrar orientações por status"
-        className="col-span-2 sm:col-span-3 xl:col-span-1 order-2 sm:order-4 xl:order-2 min-w-0 flex items-center gap-1 bg-white p-1 rounded-xl shadow-xs text-sm sm:text-xs overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,black_82%,transparent)] sm:[mask-image:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="col-span-2 sm:col-span-3 xl:col-span-1 order-2 sm:order-4 xl:order-2 min-w-0 flex items-center gap-1 bg-white border border-slate-200 p-1 rounded-xl shadow-xs text-sm sm:text-xs overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,black_82%,transparent)] sm:[mask-image:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {filters.map((f) => {
           const isActive = activeFilter === f.id;
@@ -105,7 +105,7 @@ export function GuidanceFilterBar({
       </div>
 
       {onSortByChange && (
-        <div className="order-3 sm:order-2 xl:order-3 min-w-0 flex items-center gap-1.5 bg-white px-3 h-11 sm:h-10 rounded-xl shadow-xs text-gray-600">
+        <div className="order-3 sm:order-2 xl:order-3 min-w-0 flex items-center gap-1.5 bg-white border border-slate-200 px-3 h-11 sm:h-10 rounded-xl shadow-xs text-gray-600">
           <ArrowUpDown size={14} className="text-gray-400 shrink-0" aria-hidden="true" />
           <label htmlFor="guidance-sort-select" className="sr-only">
             Ordenar orientações por
@@ -128,7 +128,7 @@ export function GuidanceFilterBar({
         <div
           role="group"
           aria-label="Modo de visualização"
-          className="order-4 sm:order-3 xl:order-4 flex items-center bg-white p-1 rounded-xl shadow-xs"
+          className="order-4 sm:order-3 xl:order-4 flex items-center bg-white border border-slate-200 p-1 rounded-xl shadow-xs"
         >
           <button
             type="button"

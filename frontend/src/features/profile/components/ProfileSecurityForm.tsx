@@ -33,7 +33,7 @@ export function ProfileSecurityForm({ onSubmit, isSaving }: ProfileSecurityFormP
   return (
     <form
       onSubmit={handleSubmit}
-      className="p-6 bg-white rounded-2xl border border-gray-100 shadow-2xs space-y-4"
+      className="p-6 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-4"
     >
       <div className="pb-3 border-b border-gray-100">
         <h2 className="text-sm font-bold text-gray-800">Segurança & Acesso</h2>

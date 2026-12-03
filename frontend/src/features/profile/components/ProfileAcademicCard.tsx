@@ -26,7 +26,7 @@ export function ProfileAcademicCard({ isStudent, guidance }: ProfileAcademicCard
   }
 
   return (
-    <div className="p-5 bg-white rounded-2xl border border-gray-100 shadow-2xs space-y-4">
+    <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-4">
       <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
         <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
           <GraduationCap size={18} />

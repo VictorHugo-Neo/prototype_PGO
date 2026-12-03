@@ -37,7 +37,7 @@ export function ProfileAvatarSection({
     .toUpperCase() || 'AL';
 
   return (
-    <div className="flex flex-col sm:flex-row items-center gap-5 p-5 bg-white rounded-2xl border border-gray-100 shadow-2xs">
+    <div className="flex flex-col sm:flex-row items-center gap-5 p-5 bg-white rounded-2xl border border-slate-200 shadow-xs">
       <div className="relative group">
         <div className="w-20 h-20 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xl overflow-hidden border-2 border-white shadow-sm">
           {avatarPath && !imgError ? (

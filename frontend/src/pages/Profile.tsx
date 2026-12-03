@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Trash2 } from 'lucide-react';
+import { Check, Trash2, UserCircle, ShieldCheck } from 'lucide-react';
 import { userService, guidanceService, authService } from '../services/api';
 import type { User, StudentGuidance } from '../types';
 import type { ProfileFormData, ProfileStatusMessage } from '../features/profile/types';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { SectionHeader } from '../components/SectionHeader';
 import { ProfileHeader } from '../features/profile/components/ProfileHeader';
 import { ProfileAvatarSection } from '../features/profile/components/ProfileAvatarSection';
 import { ProfileAcademicCard } from '../features/profile/components/ProfileAcademicCard';
@@ -133,8 +134,8 @@ export default function Profile() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 flex justify-center items-start">
-      <div className="max-w-2xl w-full space-y-6">
+    <div className="min-h-screen bg-slate-100 py-8 px-4 sm:px-6 flex justify-center items-start">
+      <div className="max-w-2xl w-full space-y-8 sm:space-y-10">
         <ProfileHeader userType={user.type} onBack={() => navigate(-1)} onOpenGuide={tour.openTour} />
 
         {statusMessage && (
@@ -151,48 +152,60 @@ export default function Profile() {
           </div>
         )}
 
-        <div data-tour="profile-avatar">
-          <ProfileAvatarSection
-            name={user.name}
-            avatarPath={user.avatar_path}
-            onUpload={handleUploadAvatar}
-            onDelete={handleDeleteAvatar}
-            isLoading={isAvatarBusy}
-          />
-        </div>
+        <section aria-label="Sua conta" className="space-y-3 sm:space-y-4">
+          <SectionHeader icon={UserCircle} title="Sua Conta" description="Foto de perfil e vínculo acadêmico" />
 
-        <div data-tour="profile-academic">
-          <ProfileAcademicCard isStudent={user.type === 'student'} guidance={guidance} />
-        </div>
-
-        <div data-tour="profile-personal">
-          <ProfilePersonalForm
-            initialData={{ name: user.name, email: user.email, phone: user.phone || '' }}
-            onSubmit={handleSavePersonal}
-            isSaving={isSavingPersonal}
-          />
-        </div>
-
-        <div data-tour="profile-security">
-          <ProfileSecurityForm onSubmit={handleSaveSecurity} isSaving={isSavingSecurity} />
-        </div>
-
-        <div data-tour="profile-danger" className="p-5 bg-white rounded-2xl border border-red-100 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xs font-bold text-red-600">Zona de Perigo</h2>
-            <p className="text-[11px] text-gray-500 mt-0.5">
-              Excluir definitivamente sua conta e dados do sistema.
-            </p>
+          <div data-tour="profile-avatar">
+            <ProfileAvatarSection
+              name={user.name}
+              avatarPath={user.avatar_path}
+              onUpload={handleUploadAvatar}
+              onDelete={handleDeleteAvatar}
+              isLoading={isAvatarBusy}
+            />
           </div>
-          <button
-            type="button"
-            onClick={() => setIsDeleteModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 border border-red-200 rounded-lg transition-all active:scale-95 cursor-pointer"
-          >
-            <Trash2 size={13} />
-            <span>Excluir Conta</span>
-          </button>
-        </div>
+
+          <div data-tour="profile-academic">
+            <ProfileAcademicCard isStudent={user.type === 'student'} guidance={guidance} />
+          </div>
+        </section>
+
+        <section aria-label="Dados e segurança" className="space-y-3 sm:space-y-4">
+          <SectionHeader
+            icon={ShieldCheck}
+            title="Dados e Segurança"
+            description="Informações pessoais, senha e exclusão da conta"
+          />
+
+          <div data-tour="profile-personal">
+            <ProfilePersonalForm
+              initialData={{ name: user.name, email: user.email, phone: user.phone || '' }}
+              onSubmit={handleSavePersonal}
+              isSaving={isSavingPersonal}
+            />
+          </div>
+
+          <div data-tour="profile-security">
+            <ProfileSecurityForm onSubmit={handleSaveSecurity} isSaving={isSavingSecurity} />
+          </div>
+
+          <div data-tour="profile-danger" className="p-5 bg-white rounded-2xl border border-red-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xs font-bold text-red-600">Zona de Perigo</h2>
+              <p className="text-[11px] text-gray-500 mt-0.5">
+                Excluir definitivamente sua conta e dados do sistema.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsDeleteModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 border border-red-200 rounded-lg transition-all active:scale-95 cursor-pointer"
+            >
+              <Trash2 size={13} />
+              <span>Excluir Conta</span>
+            </button>
+          </div>
+        </section>
 
         <ProfileDeleteModal
           isOpen={isDeleteModalOpen}

@@ -10,12 +10,14 @@ import {
   Filter,
   GraduationCap,
   User,
+  Columns3,
 } from 'lucide-react';
 import { DragDropContext, type DropResult } from '@hello-pangea/dnd';
 import type { Task, TaskStatus, KanbanColumn as KanbanColumnItem, KanbanColumnUpdatePayload } from '../../../types';
 import { KanbanColumn } from './KanbanColumn';
 import { EditColumnModal } from './EditColumnModal';
 import { DeleteColumnModal } from './DeleteColumnModal';
+import { SectionHeader } from '../../../components/SectionHeader';
 import { KANBAN_COLOR_OPTIONS } from '../constants/kanbanColors';
 
 interface KanbanBoardProps {
@@ -118,12 +120,15 @@ export function KanbanBoard({
   return (
     <DragDropContext onDragEnd={onDragEnd}>
       <div className="flex-1 flex flex-col min-w-0">
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-8 sm:pt-10">
+          <SectionHeader icon={Columns3} title="Quadro de Tarefas" description="Arraste as tarefas entre as etapas para atualizar o andamento" />
+        </div>
         <div className="px-6 pt-4 pb-1 flex flex-wrap items-center justify-between gap-3">
           <div
             role="toolbar"
             aria-label="Filtrar tarefas por autor"
             data-tour="kanban-filter"
-            className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl text-xs font-medium text-gray-600"
+            className="flex items-center gap-1.5 bg-white border border-slate-200 shadow-xs p-1 rounded-xl text-xs font-medium text-gray-600"
           >
             <span className="text-gray-400 px-2 flex items-center gap-1 font-medium">
               <Filter size={13} aria-hidden="true" /> Origem:
@@ -133,8 +138,8 @@ export function KanbanBoard({
               onClick={() => setCreatorFilter('all')}
               className={`px-3 py-1 rounded-lg transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 active:scale-95 ${
                 creatorFilter === 'all'
-                  ? 'bg-white text-gray-800 font-semibold shadow-xs'
-                  : 'hover:text-gray-900 hover:bg-white/70 text-gray-600'
+                  ? 'bg-slate-100 text-gray-900 font-semibold ring-1 ring-slate-200'
+                  : 'hover:text-gray-900 hover:bg-slate-50 text-gray-600'
               }`}
             >
               Todas ({tasks.length})
@@ -144,7 +149,7 @@ export function KanbanBoard({
               onClick={() => setCreatorFilter('advisor')}
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 active:scale-95 ${
                 creatorFilter === 'advisor'
-                  ? 'bg-white text-purple-700 font-semibold shadow-xs ring-1 ring-purple-200'
+                  ? 'bg-purple-50 text-purple-700 font-semibold ring-1 ring-purple-200'
                   : 'hover:text-purple-700 hover:bg-purple-50/70 text-gray-600'
               }`}
             >
@@ -156,7 +161,7 @@ export function KanbanBoard({
               onClick={() => setCreatorFilter('coadvisor')}
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 active:scale-95 ${
                 creatorFilter === 'coadvisor'
-                  ? 'bg-white text-indigo-700 font-semibold shadow-xs ring-1 ring-indigo-200'
+                  ? 'bg-indigo-50 text-indigo-700 font-semibold ring-1 ring-indigo-200'
                   : 'hover:text-indigo-700 hover:bg-indigo-50/70 text-gray-600'
               }`}
             >
@@ -168,7 +173,7 @@ export function KanbanBoard({
               onClick={() => setCreatorFilter('student')}
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 active:scale-95 ${
                 creatorFilter === 'student'
-                  ? 'bg-white text-emerald-700 font-semibold shadow-xs ring-1 ring-emerald-200'
+                  ? 'bg-emerald-50 text-emerald-700 font-semibold ring-1 ring-emerald-200'
                   : 'hover:text-emerald-700 hover:bg-emerald-50/70 text-gray-600'
               }`}
             >

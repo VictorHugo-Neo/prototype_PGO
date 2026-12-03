@@ -50,7 +50,7 @@ export function TaskStatusChart({ data = [] }: TaskStatusChartProps) {
 
   return (
     <div
-      className="bg-white p-5 rounded-2xl shadow-xs flex flex-col justify-between min-w-0 transition-all duration-200 hover:shadow-sm"
+      className="bg-white border border-slate-200 p-5 rounded-2xl shadow-xs flex flex-col justify-between min-w-0 transition-all duration-200 hover:shadow-sm"
       role="region"
       aria-label="Gráfico de distribuição de tarefas no fluxo Kanban"
     >

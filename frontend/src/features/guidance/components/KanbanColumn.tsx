@@ -40,7 +40,7 @@ export function KanbanColumn({
   const { title } = column;
 
   return (
-    <div className={`flex flex-col rounded-xl p-4 min-h-[500px] w-80 min-w-[20rem] flex-shrink-0 ${color}`}>
+    <div className={`flex flex-col rounded-xl border border-slate-200 p-4 min-h-[500px] w-80 min-w-[20rem] flex-shrink-0 ${color}`}>
       <div className="flex items-center gap-2 mb-4 font-semibold text-gray-700">
         <div className="shrink-0">{icon}</div>
         <h3 className="truncate font-semibold text-sm text-gray-800" title={title}>

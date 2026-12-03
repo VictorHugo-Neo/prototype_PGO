@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, BarChart3, ChevronDown } from 'lucide-react';
+import { Calendar, BarChart3, ChevronDown, LayoutGrid, Activity, Users } from 'lucide-react';
 
 import type { StudentGuidance, DashboardStats } from '../types';
 import { guidanceService, statsService, authService } from '../services/api';
@@ -22,6 +22,7 @@ import { AdvisorPracticalMetrics } from '../features/dashboard/components/Adviso
 import { LinkStudentModal } from '../features/dashboard/components/LinkStudentModal';
 import { SendNotificationModal } from '../features/notifications/components/SendNotificationModal';
 import { DashboardSectionNav } from '../features/dashboard/components/DashboardSectionNav';
+import { SectionHeader } from '../components/SectionHeader';
 import { GuidedTour } from '../features/onboarding/components/GuidedTour';
 import { useTour } from '../features/onboarding/hooks/useTour';
 import { TOURS } from '../features/onboarding/tours';
@@ -183,8 +184,8 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 md:p-8">
-      <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
+    <div className="min-h-screen bg-slate-100 px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 md:p-8">
+      <div className="max-w-7xl mx-auto space-y-8 sm:space-y-10">
         <DashboardHeader
           onLogout={handleLogout}
           onOpenNotificationModal={() => {
@@ -197,15 +198,15 @@ export default function Dashboard() {
 
         <DashboardSectionNav sections={sections} />
 
-        <section id="secao-resumo" aria-label="Indicadores chave" data-tour="advisor-kpis" className="scroll-mt-20 lg:scroll-mt-6">
+        <section id="secao-resumo" aria-label="Indicadores chave" data-tour="advisor-kpis" className="space-y-3 sm:space-y-4 scroll-mt-20 lg:scroll-mt-6">
+          <SectionHeader icon={LayoutGrid} title="Resumo" description="Visão geral das suas orientações" />
           <KpiCards stats={stats} />
         </section>
 
-        <section id="secao-painel" aria-label="Painel de métricas e acompanhamento" className="space-y-3 scroll-mt-20 lg:scroll-mt-6" data-tour="advisor-metrics">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 bg-white p-2 sm:px-4 sm:py-2.5 rounded-2xl shadow-xs">
-            <div className="hidden sm:flex items-center gap-2 min-w-0">
-              <span className="text-xs font-bold text-gray-900 shrink-0">Painel do Orientador</span>
-              <span className="text-gray-300">|</span>
+        <section id="secao-painel" aria-label="Painel de métricas e acompanhamento" className="space-y-3 sm:space-y-4 scroll-mt-20 lg:scroll-mt-6" data-tour="advisor-metrics">
+          <SectionHeader icon={Activity} title="Painel do Orientador" description="Prazos, alertas e andamento das tarefas" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 bg-white border border-slate-200 p-2 sm:px-4 sm:py-2.5 rounded-2xl shadow-xs">
+            <div className="hidden sm:flex items-center min-w-0">
               <p className="text-[11px] text-gray-500 truncate">
                 {metricsTab === 'practical'
                   ? 'Prazos de bancas, acompanhamento preventivo e reuniões pendentes'
@@ -277,21 +278,18 @@ export default function Dashboard() {
           )}
         </section>
 
-        <section id="secao-orientacoes" aria-label="Orientações ativas" className="space-y-4 scroll-mt-20 lg:scroll-mt-6" data-tour="advisor-guidances">
-          <div className="flex flex-col gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-bold text-gray-900">
-                  Suas Orientações
-                </h2>
-                <span className="text-xs font-semibold px-2.5 py-0.5 bg-gray-100 text-gray-600 rounded-full">
+        <section id="secao-orientacoes" aria-label="Orientações ativas" className="space-y-3 sm:space-y-4 scroll-mt-20 lg:scroll-mt-6" data-tour="advisor-guidances">
+          <div className="flex flex-col gap-3 sm:gap-4">
+            <SectionHeader
+              icon={Users}
+              title="Suas Orientações"
+              description="Acompanhe o progresso das tarefas e reuniões de cada estudante"
+              badge={
+                <span className="text-xs font-semibold px-2.5 py-0.5 bg-blue-100 text-blue-700 rounded-full tabular-nums">
                   {guidances.length}
                 </span>
-              </div>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Acompanhe o progresso das tarefas e reuniões de cada estudante
-              </p>
-            </div>
+              }
+            />
 
             {guidances.length > 0 && (
               <GuidanceFilterBar
@@ -318,7 +316,7 @@ export default function Dashboard() {
               }}
             />
           ) : filteredAndSortedGuidances.length === 0 ? (
-            <div className="p-8 bg-white rounded-2xl text-center space-y-2 shadow-xs">
+            <div className="p-8 bg-white border border-slate-200 rounded-2xl text-center space-y-2 shadow-xs">
               <p className="text-sm font-medium text-gray-700">Nenhuma orientação encontrada com os filtros atuais.</p>
               <button
                 type="button"
