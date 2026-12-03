@@ -154,6 +154,8 @@ origins = [
     "http://127.0.0.1:5173",
     "https://prototype-pgo.vercel.app",
 ]
+# Origens extras de produção, separadas por vírgula (ex.: CORS_ORIGINS=https://pgo.tearweb.com).
+origins += [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 
 app.add_middleware(
     CORSMiddleware,

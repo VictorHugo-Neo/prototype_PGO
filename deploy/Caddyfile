@@ -1,0 +1,17 @@
+# Bloco do PGO no Caddy compartilhado (/opt/caddy/Caddyfile).
+# O Caddy precisa estar na rede externa pgo_edge (ver /opt/caddy/docker-compose.yml).
+pgo.tearweb.com {
+	encode zstd gzip
+
+	# API: o prefixo /api é removido antes de chegar ao FastAPI.
+	handle_path /api/* {
+		request_body {
+			max_size 25MB
+		}
+		reverse_proxy pgo_api:8000
+	}
+
+	handle {
+		reverse_proxy pgo_web:80
+	}
+}

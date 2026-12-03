@@ -95,3 +95,6 @@ Thumbs.db
 *.sln
 *.sw?
 *~
+
+# Backups gerados no servidor
+backups/
