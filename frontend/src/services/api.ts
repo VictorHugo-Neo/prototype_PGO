@@ -83,6 +83,7 @@ export const authService = {
       password: data.password,
       name: data.name,
       type: data.type,
+      signup_code: data.signup_code,
     });
     return response.data;
   },
@@ -98,7 +99,7 @@ export const userService = {
     return response.data;
   },
 
-  updateMe: async (data: { name?: string; email?: string; phone?: string; password?: string }): Promise<User> => {
+  updateMe: async (data: { name?: string; email?: string; phone?: string }): Promise<User> => {
     const response = await api.put<User>('/users/me', data);
     return response.data;
   },
@@ -117,8 +118,17 @@ export const userService = {
     return response.data;
   },
 
-  deleteMe: async (): Promise<void> => {
-    await api.delete('/users/me');
+  // Pede a senha atual; o servidor encerra as outras sessões e devolve um token novo para esta.
+  changePassword: async (currentPassword: string, newPassword: string): Promise<void> => {
+    const response = await api.post<LoginResponse>('/auth/change-password', {
+      current_password: currentPassword,
+      new_password: newPassword,
+    });
+    localStorage.setItem('pgo_token', response.data.access_token);
+  },
+
+  deleteMe: async (password: string): Promise<void> => {
+    await api.delete('/users/me', { data: { password } });
   },
 
   completeTour: async (tourId: string): Promise<User> => {
@@ -314,7 +324,7 @@ export const notificationService = {
     return response.data;
   },
 
-  notifyDeadlines: async (params?: { guidance_id?: number; hours_ahead?: number }): Promise<NotifyDeadlinesResponse> => {
+  notifyDeadlines: async (params?: { guidance_id?: number; student_id?: number; hours_ahead?: number }): Promise<NotifyDeadlinesResponse> => {
     const response = await api.post<NotifyDeadlinesResponse>('/notifications/notify-deadlines', null, { params });
     return response.data;
   },

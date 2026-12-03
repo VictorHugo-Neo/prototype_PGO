@@ -4,7 +4,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     SERVICE_NAME: str = "pgo-whatsapp-notifier"
     SERVICE_PORT: int = 8001
-    SERVICE_HOST: str = "0.0.0.0"
+    SERVICE_HOST: str = "127.0.0.1"
+    # Token exigido em X-Notifier-Token nas rotas /notify e /metrics.
+    # Vazio só é aceito com ALLOW_UNAUTHENTICATED=true (desenvolvimento local).
+    NOTIFIER_TOKEN: str = ""
+    ALLOW_UNAUTHENTICATED: bool = False
     WHATSAPP_PROVIDER: str = "mock"
     WHATSAPP_API_URL: str = ""
     WHATSAPP_API_KEY: str = ""

@@ -3,6 +3,7 @@ from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import KeepTogether, Paragraph, Spacer, Table, TableStyle
 from .... import models
+from ..text import esc
 from ..constants import COLOR_BORDER, CONTENT_WIDTH
 
 
@@ -26,19 +27,19 @@ def build_validation_section(
             [
                 Paragraph(
                     f"_______________________________<br/>"
-                    f"<b>{guidance.student.name}</b><br/>"
+                    f"<b>{esc(guidance.student.name)}</b><br/>"
                     f"<font size='7' color='#475569'>Discente / Orientando(a)<br/>Data: ___/___/______</font>",
                     styles["signature_text"],
                 ),
                 Paragraph(
                     f"_______________________________<br/>"
-                    f"<b>{guidance.advisor.name}</b><br/>"
+                    f"<b>{esc(guidance.advisor.name)}</b><br/>"
                     f"<font size='7' color='#475569'>Docente / Orientador(a)<br/>Data: ___/___/______</font>",
                     styles["signature_text"],
                 ),
                 Paragraph(
                     f"_______________________________<br/>"
-                    f"<b>{guidance.coadvisor.name}</b><br/>"
+                    f"<b>{esc(guidance.coadvisor.name)}</b><br/>"
                     f"<font size='7' color='#475569'>Docente / Coorientador(a)<br/>Data: ___/___/______</font>",
                     styles["signature_text"],
                 ),
@@ -51,14 +52,14 @@ def build_validation_section(
             [
                 Paragraph(
                     f"________________________________________<br/>"
-                    f"<b>{guidance.student.name}</b><br/>"
+                    f"<b>{esc(guidance.student.name)}</b><br/>"
                     f"<font size='7.5' color='#475569'>Discente / Orientando(a)<br/>Data: _____/_____/_________</font>",
                     styles["signature_text"],
                 ),
                 "",
                 Paragraph(
                     f"________________________________________<br/>"
-                    f"<b>{guidance.advisor.name}</b><br/>"
+                    f"<b>{esc(guidance.advisor.name)}</b><br/>"
                     f"<font size='7.5' color='#475569'>Docente / Orientador(a)<br/>Data: _____/_____/_________</font>",
                     styles["signature_text"],
                 ),

@@ -65,7 +65,7 @@ export function ProfileAvatarSection({
             <span>Alterar Foto</span>
             <input
               type="file"
-              accept="image/*"
+              accept="image/png,image/jpeg,image/webp,image/gif"
               className="hidden"
               disabled={isLoading}
               onChange={handleFileChange}

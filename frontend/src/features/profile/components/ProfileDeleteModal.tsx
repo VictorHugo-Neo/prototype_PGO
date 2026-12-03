@@ -4,8 +4,9 @@ import { AlertTriangle, Loader2, X } from 'lucide-react';
 interface ProfileDeleteModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: () => Promise<void>;
+  onConfirm: (password: string) => Promise<void>;
   isDeleting: boolean;
+  errorMessage?: string;
 }
 
 export function ProfileDeleteModal({
@@ -13,16 +14,18 @@ export function ProfileDeleteModal({
   onClose,
   onConfirm,
   isDeleting,
+  errorMessage,
 }: ProfileDeleteModalProps) {
   const [confirmationText, setConfirmationText] = useState('');
+  const [password, setPassword] = useState('');
 
   if (!isOpen) return null;
 
-  const isConfirmed = confirmationText.trim().toUpperCase() === 'EXCLUIR';
+  const isConfirmed = confirmationText.trim().toUpperCase() === 'EXCLUIR' && password.length > 0;
 
   const handleConfirm = async () => {
     if (isConfirmed) {
-      await onConfirm();
+      await onConfirm(password);
     }
   };
 
@@ -54,7 +57,9 @@ export function ProfileDeleteModal({
             Excluir Conta Permanentemente
           </h2>
           <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-            Esta ação é irreversível. Todos os seus dados, fotos, tarefas e vínculos acadêmicos serão definitivamente apagados do sistema.
+            Esta ação é irreversível. Seus dados, foto e comentários serão apagados. Se você é aluno, sua orientação
+            também será removida. Se é orientador principal, o coorientador assume cada orientação; sem coorientador,
+            a exclusão não é permitida.
           </p>
         </div>
 
@@ -72,6 +77,28 @@ export function ProfileDeleteModal({
             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none uppercase font-mono tracking-wider"
           />
         </div>
+
+        <div>
+          <label htmlFor="delete-account-password" className="block text-xs font-semibold text-gray-700 mb-1">
+            Sua senha
+          </label>
+          <input
+            id="delete-account-password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={isDeleting}
+            placeholder="Confirme com sua senha"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none"
+          />
+        </div>
+
+        {errorMessage && (
+          <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-xs">
+            {errorMessage}
+          </div>
+        )}
 
         <div className="flex items-center justify-end gap-2 pt-2">
           <button

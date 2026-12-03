@@ -158,6 +158,7 @@ export default function StudentDetails() {
         isMeetingModalOpen={isMeetingModalOpen}
         meetings={meetings}
         isAdvisor={isAdvisor}
+        currentUserId={myUserId}
         imageSrc={imageSrc}
         isCropModalOpen={isCropModalOpen}
         isDefenseModalOpen={isDefenseModalOpen}

@@ -1,19 +1,63 @@
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
 from sqlalchemy.orm import Session
-from typing import List
-import shutil
+from PIL import Image, UnidentifiedImageError
+import io
+import logging
 import os
 import uuid
 
-from .. import crud, schemas, deps, models
+from .. import crud, schemas, deps, models, security, rate_limit, audit
+from . import auth
 from ..database import get_db
 
 
 router = APIRouter(prefix="/users", tags=["users"])
+logger = logging.getLogger(__name__)
 
 
 AVATAR_DIR = "static/avatars"
-os.makedirs(AVATAR_DIR, exist_ok=True) 
+os.makedirs(AVATAR_DIR, exist_ok=True)
+
+MAX_AVATAR_BYTES = 5 * 1024 * 1024
+MAX_AVATAR_PIXELS = 25_000_000
+# Formato de saída -> extensão gravada. GIF e outros são convertidos para PNG.
+AVATAR_FORMATS = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}
+ACCEPTED_INPUT_FORMATS = {"JPEG", "PNG", "WEBP", "GIF"}
+
+
+def load_avatar_image(file: UploadFile) -> tuple[Image.Image, str]:
+    """Lê o upload e confirma, pelo conteúdo, que é uma imagem de formato aceito.
+
+    O content-type e a extensão vêm do cliente e não provam nada: um .html enviado
+    como image/png seria servido como página no mesmo domínio do site.
+    """
+    data = file.file.read(MAX_AVATAR_BYTES + 1)
+    if len(data) > MAX_AVATAR_BYTES:
+        raise HTTPException(413, "A imagem deve ter no máximo 5 MB.")
+
+    invalid = HTTPException(400, "Envie uma imagem JPG, PNG, WEBP ou GIF válida.")
+    try:
+        with Image.open(io.BytesIO(data)) as probe:
+            probe_format = probe.format
+            width, height = probe.size
+            probe.verify()
+        if probe_format not in ACCEPTED_INPUT_FORMATS:
+            raise invalid
+        if width * height > MAX_AVATAR_PIXELS:
+            raise HTTPException(400, "A imagem tem dimensões grandes demais.")
+        image = Image.open(io.BytesIO(data))
+        image.load()
+    except HTTPException:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise invalid
+
+    out_format = probe_format if probe_format in AVATAR_FORMATS else "PNG"
+    if out_format == "JPEG" and image.mode not in ("RGB", "L"):
+        image = image.convert("RGB")
+    elif out_format != "JPEG" and image.mode not in ("RGB", "RGBA", "L", "LA"):
+        image = image.convert("RGBA")
+    return image, out_format
 
 
 @router.get("/me", response_model=schemas.UserResponse)
@@ -41,18 +85,17 @@ def upload_avatar(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(deps.get_current_user)
 ):
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(400, "Apenas arquivos de imagem são permitidos.")
+    image, out_format = load_avatar_image(file)
 
-    file_extension = os.path.splitext(file.filename)[1]
-    unique_filename = f"user_{current_user.id}_{uuid.uuid4()}{file_extension}"
+    unique_filename = f"user_{current_user.id}_{uuid.uuid4()}{AVATAR_FORMATS[out_format]}"
     file_path = os.path.join(AVATAR_DIR, unique_filename)
 
     try:
-        with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
-    except Exception as e:
-        raise HTTPException(500, f"Erro ao salvar arquivo: {str(e)}")
+        # Regravar a imagem descarta o arquivo original, com metadados e qualquer conteúdo anexado.
+        image.save(file_path, format=out_format)
+    except Exception:
+        logger.exception("Falha ao salvar avatar do usuário %s", current_user.id)
+        raise HTTPException(500, "Erro ao salvar a imagem.")
 
     if current_user.avatar_path and os.path.exists(current_user.avatar_path):
         try:
@@ -78,12 +121,29 @@ def remove_avatar(
 
 @router.delete("/me", status_code=204)
 def delete_user_me(
+    payload: schemas.AccountDelete,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(deps.get_current_user)
 ):
-    success = crud.delete_user(db, current_user.id)
-    if not success:
-        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    account_key = f"login:{rate_limit.client_ip(request)}:{current_user.email.lower()}"
+    rate_limit.raise_if_limited(
+        rate_limit.login_failures_per_account, account_key,
+        "Muitas tentativas com senha errada. Aguarde alguns minutos.",
+    )
+    if not security.verify_password(payload.password, current_user.hashed_password):
+        rate_limit.login_failures_per_account.hit(account_key)
+        audit.event("account_delete_failed", request, user_id=current_user.id)
+        raise HTTPException(status_code=400, detail="Senha incorreta.")
+
+    user_id, email = current_user.id, current_user.email
+    try:
+        crud.delete_user(db, current_user)
+    except crud.AccountDeletionBlocked as exc:
+        db.rollback()
+        audit.event("account_delete_blocked", request, user_id=user_id)
+        raise HTTPException(status_code=409, detail=str(exc))
+    audit.event("account_deleted", request, user_id=user_id, email=email)
     return None
 
 @router.put("/me", response_model=schemas.UserResponse)
@@ -102,15 +162,6 @@ def update_user_me(
 
 
 @router.post("/", response_model=schemas.UserResponse)
-def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
-    db_user = crud.get_user_by_email(db, email=user.email)
-    if db_user:
-        raise HTTPException(status_code=400, detail="Esse email já está em uso.")
-    return crud.create_user(db=db, user=user)
-
-@router.get("/{email}", response_model=schemas.UserResponse)
-def read_user(email: str, db: Session = Depends(get_db)):
-    db_user = crud.get_user_by_email(db, email=email)
-    if db_user is None:
-        raise HTTPException(status_code=404, detail="Usuário não encontrado")
-    return db_user
+def create_user(user: schemas.UserCreate, request: Request, db: Session = Depends(get_db)):
+    # Mesmo fluxo de /auth/signup (código de orientador e limite por IP).
+    return auth.register_user(user, request, db)

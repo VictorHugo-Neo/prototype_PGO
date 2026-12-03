@@ -6,6 +6,12 @@ from ..database import get_db
 
 router = APIRouter(prefix="/comments", tags=["comments"])
 
+
+def ensure_participant(guidance: models.Guidance | None, user: models.User) -> None:
+    # Tarefa sem orientação (órfã) também é negada: não há quem possa vê-la.
+    if not guidance or user.id not in (guidance.advisor_id, guidance.coadvisor_id, guidance.student_id):
+        raise HTTPException(status_code=403, detail="Você não tem permissão para acessar os comentários desta tarefa")
+
 @router.get("/task/{task_id}", response_model=List[schemas.CommentResponse])
 def read_comments(
     task_id: int, 
@@ -17,6 +23,7 @@ def read_comments(
         raise HTTPException(status_code=404, detail="Tarefa não encontrada")
 
     guidance = task.guidance
+    ensure_participant(guidance, current_user)
     comments = db.query(models.Comment).filter(models.Comment.task_id == task_id).all()
 
     def get_user_role(u_id: int) -> str | None:
@@ -52,8 +59,7 @@ def create_comment(
         raise HTTPException(status_code=404, detail="Tarefa não encontrada")
 
     guidance = task.guidance
-    if guidance and current_user.id not in (guidance.advisor_id, guidance.coadvisor_id, guidance.student_id):
-        raise HTTPException(status_code=403, detail="Você não tem permissão para comentar nesta tarefa")
+    ensure_participant(guidance, current_user)
 
     db_comment = models.Comment(
         content=comment.content,

@@ -28,14 +28,22 @@ services:
     restart: always
     environment:
       PROJECT_NAME: PGO API
+      # Exige SECRET_KEY forte e desliga o Swagger (/docs).
+      ENVIRONMENT: production
+      # Quem pode informar o IP real do cliente (X-Forwarded-For). O limite de tentativas
+      # de login usa esse IP. Restrinja à sub-rede da pgo_edge (ver deploy/README.md).
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-*}
       API_V1_STR: /api/v1
       DATABASE_URL: postgresql://pgo:${POSTGRES_PASSWORD}@db:5432/pgo
       SECRET_KEY: ${SECRET_KEY:?defina no .env}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-120}
+      # Código para cadastro como orientador. Vazio: ninguém se cadastra como orientador.
+      ADVISOR_SIGNUP_CODE: ${ADVISOR_SIGNUP_CODE:-}
       CORS_ORIGINS: https://pgo.tearweb.com
       # WhatsApp: com WHATSAPP_API_URL vazio a API pula o envio sem esperar timeout.
       # Ligado em produção com COMPOSE_PROFILES=whatsapp e WHATSAPP_API_URL=http://pgo_evolution:8080.
       WHATSAPP_SERVICE_URL: ${WHATSAPP_SERVICE_URL:-}
+      WHATSAPP_SERVICE_TOKEN: ${WHATSAPP_SERVICE_TOKEN:-}
       WHATSAPP_API_URL: ${WHATSAPP_API_URL:-}
       WHATSAPP_API_KEY: ${WHATSAPP_API_KEY:-}
       WHATSAPP_INSTANCE_ID: ${WHATSAPP_INSTANCE_ID:-pgo}

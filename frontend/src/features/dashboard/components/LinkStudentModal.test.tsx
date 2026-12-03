@@ -61,8 +61,17 @@ describe('LinkStudentModal - Usability & Creation Flow', () => {
     expect(screen.getByLabelText(/Tema do TCC \/ Projeto \*/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Data Prevista da Banca/i)).toBeInTheDocument();
 
+    // Sem busca, a lista de alunos não é carregada (a API exige 3+ caracteres).
+    expect(guidanceService.getAvailableStudents).not.toHaveBeenCalled();
+
+    const searchInput = screen.getByPlaceholderText(/Busque por nome ou e-mail/i);
+    fireEvent.change(searchInput, { target: { value: 'ma' } });
+    fireEvent.focus(searchInput);
+    expect(screen.getByText(/Digite ao menos 3 letras/i)).toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: 'mar' } });
     await waitFor(() => {
-      expect(guidanceService.getAvailableStudents).toHaveBeenCalled();
+      expect(guidanceService.getAvailableStudents).toHaveBeenCalledWith('mar');
     });
   });
 
@@ -75,6 +84,7 @@ describe('LinkStudentModal - Usability & Creation Flow', () => {
 
     const searchInput = screen.getByPlaceholderText(/Busque por nome ou e-mail/i);
     fireEvent.focus(searchInput);
+    fireEvent.change(searchInput, { target: { value: 'pgo.edu' } });
 
     await waitFor(() => {
       expect(screen.getByText('Mariana Silva')).toBeInTheDocument();
@@ -172,6 +182,7 @@ describe('LinkStudentModal - Usability & Creation Flow', () => {
 
     const searchInput = screen.getByPlaceholderText(/Busque por nome ou e-mail/i);
     fireEvent.focus(searchInput);
+    fireEvent.change(searchInput, { target: { value: 'Mariana' } });
     await waitFor(() => screen.getByText('Mariana Silva'));
     fireEvent.click(screen.getByText('Mariana Silva').closest('button')!);
 
@@ -220,6 +231,7 @@ describe('LinkStudentModal - Usability & Creation Flow', () => {
 
     const searchInput = screen.getByPlaceholderText(/Busque por nome ou e-mail/i);
     fireEvent.focus(searchInput);
+    fireEvent.change(searchInput, { target: { value: 'Mariana' } });
     await waitFor(() => screen.getByText('Mariana Silva'));
     fireEvent.click(screen.getByText('Mariana Silva').closest('button')!);
 

@@ -1,11 +1,15 @@
 import os
 from fastapi import FastAPI, Depends, HTTPException
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from .database import engine, Base, get_db
+from .config import settings
 
 from .routers import users, auth, guidance, task, comment, attachment, notification, meeting, report, stats, kanban
 
@@ -86,6 +90,15 @@ def init_db():
                         IF NOT EXISTS (
                             SELECT 1
                             FROM information_schema.columns
+                            WHERE table_name = 'users'
+                              AND column_name = 'token_version'
+                        ) THEN
+                            ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0;
+                        END IF;
+
+                        IF NOT EXISTS (
+                            SELECT 1
+                            FROM information_schema.columns
                             WHERE table_name = 'notifications'
                               AND column_name = 'sender_id'
                         ) THEN
@@ -133,6 +146,8 @@ def init_db():
                     conn.execute(text("ALTER TABLE users ADD COLUMN phone VARCHAR"))
                 if user_cols and "completed_tours" not in user_cols:
                     conn.execute(text("ALTER TABLE users ADD COLUMN completed_tours JSON DEFAULT '[]'"))
+                if user_cols and "token_version" not in user_cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0"))
 
                 notif_cols = [c[1] for c in conn.execute(text("PRAGMA table_info(notifications)")).fetchall()]
                 if notif_cols:
@@ -147,22 +162,72 @@ def init_db():
 
 init_db()
 
-app = FastAPI(title="PGO API", version="1.0.0")
+_docs = settings.api_docs_enabled
+app = FastAPI(
+    title="PGO API",
+    version="1.0.0",
+    docs_url="/docs" if _docs else None,
+    redoc_url="/redoc" if _docs else None,
+    openapi_url="/openapi.json" if _docs else None,
+)
 
-origins = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "https://prototype-pgo.vercel.app",
-]
-origins += [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
-
+# A autenticação é por token no cabeçalho Authorization, sem cookies: não há
+# motivo para allow_credentials. Content-Disposition é lido no download do relatório.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+    expose_headers=["Content-Disposition"],
 )
+
+
+FIELD_LABELS = {
+    "name": "nome", "phone": "telefone", "theme": "tema", "title": "título",
+    "description": "descrição", "content": "comentário", "topic": "pauta",
+    "message": "mensagem", "password": "senha", "new_password": "nova senha",
+}
+
+
+def _validation_message(error: dict) -> str:
+    field = next((str(p) for p in reversed(error.get("loc", ())) if isinstance(p, str)), "")
+    label = FIELD_LABELS.get(field, field or "campo")
+    ctx = error.get("ctx") or {}
+    kind = error.get("type", "")
+    if kind == "string_too_long":
+        return f"O campo {label} deve ter no máximo {ctx.get('max_length')} caracteres."
+    if kind == "string_too_short":
+        return f"O campo {label} não pode ficar vazio."
+    if kind == "string_pattern_mismatch":
+        return f"O campo {label} tem caracteres inválidos."
+    if kind == "value_error":
+        # Mensagens dos nossos validadores (ex.: política de senha) já estão em português.
+        return str(ctx.get("error") or error.get("msg", "Dados inválidos."))
+    return f"Valor inválido no campo {label}."
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request, exc: RequestValidationError):
+    # As telas mostram `detail` como texto: uma lista de objetos ali quebraria a mensagem.
+    errors = jsonable_encoder(exc.errors())
+    return JSONResponse(
+        status_code=422,
+        content={"detail": _validation_message(errors[0]) if errors else "Dados inválidos.", "errors": errors},
+    )
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    # Também ficam no Caddy; aqui valem mesmo se a API for exposta por outro caminho.
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    if not request.url.path.startswith("/static/"):
+        # Respostas da API têm dados pessoais: nada de cache em proxy ou disco.
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
 
 app.include_router(users.router)
 app.include_router(auth.router)
@@ -174,7 +239,17 @@ app.include_router(attachment.router)
 app.include_router(notification.router)
 app.include_router(meeting.router)
 app.include_router(report.router)
+PUBLIC_STATIC_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+
+
 class PublicStaticFiles(StaticFiles):
+    """Serve só imagens públicas (avatares).
+
+    A API fica no mesmo domínio do site: um .html ou .svg servido daqui rodaria
+    scripts com acesso ao token do usuário. Por isso só saem extensões de imagem
+    raster, com nosniff e uma CSP que bloqueia qualquer script.
+    """
+
     def __init__(self, *args, private_dirs: tuple[str, ...] = ("uploads",), **kwargs):
         super().__init__(*args, **kwargs)
         self._private_dirs = [
@@ -186,7 +261,12 @@ class PublicStaticFiles(StaticFiles):
         for private in self._private_dirs:
             if resolved == private or resolved.startswith(private + os.sep):
                 raise StarletteHTTPException(status_code=404)
-        return await super().get_response(path, scope)
+        if not resolved.lower().endswith(PUBLIC_STATIC_EXTENSIONS):
+            raise StarletteHTTPException(status_code=404)
+        response = await super().get_response(path, scope)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+        return response
 
 
 app.mount("/static", PublicStaticFiles(directory="static"), name="static")

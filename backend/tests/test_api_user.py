@@ -1,12 +1,15 @@
 from fastapi.testclient import TestClient
 from app.main import app
+from app.config import settings
+from PIL import Image
 import random
+import uuid
 import io
 
 client = TestClient(app)
 
 def create_authenticated_student():
-    email = f"student_{random.randint(10000, 99999)}@example.com"
+    email = f"student_{uuid.uuid4().hex[:12]}@example.com"
     client.post("/users/", json={
         "name": "Aluno Teste",
         "email": email,
@@ -18,13 +21,15 @@ def create_authenticated_student():
     headers = {"Authorization": f"Bearer {token}"}
     return email, headers
 
-def test_create_user():
-    email = f"user_{random.randint(1000, 9999)}@example.com"
+def test_create_user(monkeypatch):
+    monkeypatch.setattr(settings, "ADVISOR_SIGNUP_CODE", "codigo-teste")
+    email = f"user_{uuid.uuid4().hex[:12]}@example.com"
     response = client.post("/users/", json={
         "name": "Api User",
         "email": email,
         "type": "advisor",
-        "password": "strongpassword123"
+        "password": "strongpassword123",
+        "signup_code": "codigo-teste",
     })
     assert response.status_code == 200
     assert response.json()["email"] == email
@@ -39,19 +44,28 @@ def test_read_and_update_user_me():
     update_resp = client.put("/users/me", headers=headers, json={
         "name": "Aluno Atualizado",
         "phone": "(11) 98765-4321",
-        "password": "newpassword123"
     })
     assert update_resp.status_code == 200
     data = update_resp.json()
     assert data["name"] == "Aluno Atualizado"
     assert data["phone"] == "(11) 98765-4321"
 
+    # Senha não muda mais pelo PUT /users/me.
+    assert client.put("/users/me", headers=headers, json={"password": "newpassword123"}).status_code == 422
+
+    change = client.post("/auth/change-password", headers=headers, json={
+        "current_password": "initialpassword123",
+        "new_password": "newpassword123",
+    })
+    assert change.status_code == 200
     login_new = client.post("/auth/login", data={"username": email, "password": "newpassword123"})
     assert login_new.status_code == 200
 
 def test_avatar_crud_me():
     _, headers = create_authenticated_student()
-    fake_image = io.BytesIO(b"fake image bytes")
+    fake_image = io.BytesIO()
+    Image.new("RGB", (8, 8), "blue").save(fake_image, format="PNG")
+    fake_image.seek(0)
     upload_resp = client.post(
         "/users/me/avatar",
         headers=headers,
@@ -66,7 +80,9 @@ def test_avatar_crud_me():
 
 def test_delete_user_me():
     email, headers = create_authenticated_student()
-    del_resp = client.delete("/users/me", headers=headers)
+    wrong = client.request("DELETE", "/users/me", headers=headers, json={"password": "errada-123"})
+    assert wrong.status_code == 400
+    del_resp = client.request("DELETE", "/users/me", headers=headers, json={"password": "initialpassword123"})
     assert del_resp.status_code == 204
 
     login_resp = client.post("/auth/login", data={"username": email, "password": "initialpassword123"})

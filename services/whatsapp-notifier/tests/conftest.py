@@ -3,6 +3,7 @@ import pytest
 
 os.environ["WHATSAPP_PROVIDER"] = "mock"
 os.environ["WHATSAPP_API_URL"] = ""
+os.environ["NOTIFIER_TOKEN"] = "test-notifier-token"
 
 from app.main import app
 import app.main as main_module

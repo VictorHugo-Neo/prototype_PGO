@@ -8,6 +8,13 @@ from .security import get_password_hash
 def get_user_by_email(db: Session, email: str):
     return db.query(models.User).filter(models.User.email == email).first()
 
+def ensure_signup_allowed(user: schemas.UserCreate) -> None:
+    """Cadastro como orientador exige o código de convite (ADVISOR_SIGNUP_CODE)."""
+    from fastapi import HTTPException
+
+    if user.type == models.TypeUser.ADVISOR and not security.is_valid_advisor_signup_code(user.signup_code):
+        raise HTTPException(status_code=403, detail="Código de convite de orientador inválido.")
+
 def create_user(db: Session, user: schemas.UserCreate):
     hashed_pwd = get_password_hash(user.password)
     db_user = models.User(
@@ -236,8 +243,6 @@ def update_user(db: Session, user_id: int, user_update: schemas.UserUpdate):
         db_user.email = user_update.email
     if user_update.phone is not None:
         db_user.phone = user_update.phone
-    if user_update.password:
-        db_user.hashed_password = security.get_password_hash(user_update.password)
     
     db.commit()
     db.refresh(db_user)
@@ -257,41 +262,87 @@ def delete_user_avatar(db: Session, user_id: int):
     db.refresh(db_user)
     return db_user
 
-def delete_user(db: Session, user_id: int):
-    db_user = db.query(models.User).filter(models.User.id == user_id).first()
-    if not db_user:
-        return False
+class AccountDeletionBlocked(Exception):
+    """A exclusão apagaria o trabalho de outra pessoa; o usuário precisa resolver antes."""
 
-    if db_user.avatar_path and os.path.exists(db_user.avatar_path):
+
+def _remove_file(path: str | None) -> None:
+    if path and os.path.exists(path):
         try:
-            os.remove(db_user.avatar_path)
+            os.remove(path)
         except OSError:
             pass
 
-    guidances = db.query(models.Guidance).filter(
-        (models.Guidance.student_id == user_id) |
-        (models.Guidance.advisor_id == user_id) |
-        (models.Guidance.coadvisor_id == user_id)
-    ).all()
-    for g in guidances:
-        tasks = db.query(models.Task).filter(models.Task.guidance_id == g.id).all()
-        for t in tasks:
-            for att in t.attachments:
-                if att.file_path and os.path.exists(att.file_path):
-                    try:
-                        os.remove(att.file_path)
-                    except OSError:
-                        pass
-        db.delete(g)
 
+def delete_guidance_completely(db: Session, guidance: models.Guidance) -> None:
+    """Apaga a orientação com tarefas, comentários, anexos (e arquivos), reuniões e colunas."""
+    tasks = db.query(models.Task).filter(models.Task.guidance_id == guidance.id).all()
+    for task in tasks:
+        for att in task.attachments:
+            _remove_file(att.file_path)
+        db.delete(task)
+    db.query(models.Meeting).filter(models.Meeting.guidance_id == guidance.id).delete(synchronize_session=False)
+    db.delete(guidance)
+
+
+def delete_user(db: Session, db_user: models.User) -> None:
+    """Exclui a conta sem apagar o trabalho de outras pessoas.
+
+    - Aluno: a orientação dele é apagada (o trabalho é do aluno) e os orientadores são avisados.
+    - Coorientador: só sai das orientações; o orientador principal é avisado.
+    - Orientador principal: o coorientador assume a orientação. Sem coorientador, a
+      exclusão é recusada (AccountDeletionBlocked), para não apagar o TCC do aluno.
+    """
+    user_id = db_user.id
+    as_advisor = db.query(models.Guidance).filter(models.Guidance.advisor_id == user_id).all()
+    orphaned = [g for g in as_advisor if not g.coadvisor_id]
+    if orphaned:
+        raise AccountDeletionBlocked(
+            f"Você é orientador principal de {len(orphaned)} orientação(ões) sem coorientador. "
+            "Adicione um coorientador para assumir cada uma antes de excluir a conta."
+        )
+
+    for g in as_advisor:
+        # Pela relação (não pelo *_id): assim a orientação sai da coleção do usuário
+        # e o db.delete(db_user) abaixo não zera o advisor_id recém-transferido.
+        new_advisor = g.coadvisor
+        g.advisor = new_advisor
+        g.coadvisor = None
+        for recipient in (new_advisor.id, g.student_id):
+            db.add(models.Notification(
+                user_id=recipient,
+                message=f"{db_user.name} excluiu a conta. A orientação \"{g.theme}\" passou para o(a) novo(a) orientador(a) principal.",
+                link=f"/guidance/{g.id}",
+            ))
+
+    for g in db.query(models.Guidance).filter(models.Guidance.coadvisor_id == user_id).all():
+        g.coadvisor = None
+        db.add(models.Notification(
+            user_id=g.advisor_id,
+            message=f"{db_user.name} excluiu a conta e deixou a coorientação de \"{g.theme}\".",
+            link=f"/guidance/{g.id}",
+        ))
+
+    for g in db.query(models.Guidance).filter(models.Guidance.student_id == user_id).all():
+        for recipient in {g.advisor_id, g.coadvisor_id} - {None}:
+            db.add(models.Notification(
+                user_id=recipient,
+                message=f"O(a) aluno(a) {db_user.name} excluiu a conta; a orientação \"{g.theme}\" foi removida.",
+                link="/dashboard",
+            ))
+        delete_guidance_completely(db, g)
+
+    db.flush()
+    _remove_file(db_user.avatar_path)
     db.query(models.Notification).filter(models.Notification.user_id == user_id).delete(synchronize_session=False)
+    db.query(models.Notification).filter(models.Notification.sender_id == user_id).update({models.Notification.sender_id: None}, synchronize_session=False)
     db.query(models.Comment).filter(models.Comment.user_id == user_id).delete(synchronize_session=False)
     db.query(models.Task).filter(models.Task.creator_id == user_id).update({models.Task.creator_id: None}, synchronize_session=False)
     db.query(models.Meeting).filter(models.Meeting.creator_id == user_id).update({models.Meeting.creator_id: None}, synchronize_session=False)
 
     db.delete(db_user)
     db.commit()
-    return True
+
 
 def authenticate_user(db: Session, email: str, password: str):
     user = get_user_by_email(db, email=email)

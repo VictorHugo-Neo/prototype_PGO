@@ -20,6 +20,21 @@ def verify_guidance_access(guidance: models.Guidance, user_id: int):
         )
 
 
+def is_supervisor(guidance: models.Guidance, user_id: int) -> bool:
+    return user_id in (guidance.advisor_id, guidance.coadvisor_id)
+
+
+def ensure_valid_status(db: Session, guidance_id: int, status_value: str) -> None:
+    """Status de tarefa é o slug de uma coluna do Kanban desta orientação."""
+    slugs = {c.slug for c in crud.get_kanban_columns_by_guidance(db, guidance_id)}
+    if status_value not in slugs:
+        raise HTTPException(status_code=400, detail="Etapa do Kanban inválida para esta orientação.")
+
+
+# Campos que o aluno pode mudar numa tarefa criada pelo orientador: só mover no quadro.
+STUDENT_EDITABLE_ON_OTHERS_TASKS = {"status", "order"}
+
+
 def resolve_creator_role(
     creator_id: int | None,
     guidance: models.Guidance | None,
@@ -102,8 +117,16 @@ def update_task(
         raise HTTPException(status_code=404, detail="Tarefa não encontrada")
     guidance = db.query(models.Guidance).filter(models.Guidance.id == task.guidance_id).first()
     verify_guidance_access(guidance, current_user.id)
-    
+
     update_data = task_update.model_dump(exclude_unset=True)
+    if not is_supervisor(guidance, current_user.id) and task.creator_id != current_user.id:
+        if set(update_data) - STUDENT_EDITABLE_ON_OTHERS_TASKS:
+            raise HTTPException(
+                status_code=403,
+                detail="Só o orientador pode alterar o conteúdo de uma tarefa criada por ele.",
+            )
+    if update_data.get("status") is not None:
+        ensure_valid_status(db, guidance.id, update_data["status"])
     updated = crud.update_task(db, task_id, update_data)
     return format_task_response(updated, guidance)
 
@@ -120,7 +143,8 @@ def update_task_status(
         raise HTTPException(status_code=404, detail="Tarefa não encontrada")
     guidance = db.query(models.Guidance).filter(models.Guidance.id == task.guidance_id).first()
     verify_guidance_access(guidance, current_user.id)
-        
+    ensure_valid_status(db, guidance.id, status_update.status)
+
     updated = crud.update_status_task(db, task_id, status_update.status)
     return format_task_response(updated, guidance)
 
@@ -136,7 +160,9 @@ def delete_task(
         raise HTTPException(status_code=404, detail="Tarefa não encontrada")
     guidance = db.query(models.Guidance).filter(models.Guidance.id == task.guidance_id).first()
     verify_guidance_access(guidance, current_user.id)
-    
+    if not is_supervisor(guidance, current_user.id) and task.creator_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Você só pode excluir tarefas que você criou.")
+
     for att in task.attachments:
         if att.file_path and os.path.exists(att.file_path):
             try:
@@ -148,28 +174,3 @@ def delete_task(
     return None
 
 
-@router.post("/notify-upcoming-deadlines")
-def notify_upcoming_deadlines(
-    guidance_id: int | None = None,
-    hours_ahead: int = 48,
-    db: Session = Depends(get_db),
-    current_user: models.User = Depends(deps.get_current_user),
-):
-    if guidance_id:
-        guidance = db.query(models.Guidance).filter(models.Guidance.id == guidance_id).first()
-        if guidance:
-            verify_guidance_access(guidance, current_user.id)
-    from ..services.whatsapp_client import check_and_notify_upcoming_deadlines
-    return check_and_notify_upcoming_deadlines(db, hours_ahead=hours_ahead, guidance_id=guidance_id)
-
-
-@router.get("/whatsapp-status")
-def get_whatsapp_service_status(
-    current_user: models.User = Depends(deps.get_current_user),
-):
-    from ..services.whatsapp_client import is_whatsapp_service_online
-    from ..config import settings
-    return {
-        "whatsapp_service_online": is_whatsapp_service_online(),
-        "service_url": settings.WHATSAPP_SERVICE_URL,
-    }

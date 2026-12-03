@@ -116,7 +116,7 @@ def test_check_and_notify_upcoming_deadlines(db_session):
     with patch("app.services.whatsapp_client.dispatch_whatsapp_notification") as mock_dispatch:
         mock_dispatch.return_value = {"success": True, "data": {"status": "sent"}}
 
-        result = check_and_notify_upcoming_deadlines(db_session, hours_ahead=24)
+        result = check_and_notify_upcoming_deadlines(db_session, hours_ahead=24, guidance_ids=[guidance.id])
 
         assert result["tasks_analyzed"] == 1
         assert result["whatsapp_dispatched"] == 1

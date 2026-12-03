@@ -20,5 +20,6 @@ USER pgo
 
 EXPOSE 8000
 
+# De quem aceitar X-Forwarded-For vem de FORWARDED_ALLOW_IPS (lida pelo uvicorn; ver docker-compose.yml).
 # Um worker só: init_db() roda no import e altera o esquema; vários workers disputariam essa etapa.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--no-server-header"]

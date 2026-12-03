@@ -13,8 +13,8 @@ const columns: KanbanColumn[] = [
   { id: 1, guidance_id: 1, title: 'A Fazer', slug: 'pending', color: 'bg-gray-100', order: 0 },
 ];
 const attachments: Attachment[] = [
-  { id: 10, filename: 'artigo.pdf', file_path: 'static/uploads/a.pdf', created_at: '2026-01-01', task_id: 1 },
-  { id: 11, filename: 'notas.docx', file_path: 'static/uploads/b.docx', created_at: '2026-01-01', task_id: 1 },
+  { id: 10, filename: 'artigo.pdf', created_at: '2026-01-01', task_id: 1 },
+  { id: 11, filename: 'notas.docx', created_at: '2026-01-01', task_id: 1 },
 ];
 
 function renderModal(onDeleteAttachment?: (id: number) => Promise<void>) {

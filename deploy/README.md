@@ -38,6 +38,36 @@ cd /opt/pgo && git pull && docker compose up -d --build --no-deps web
    colar `deploy/Caddyfile` no fim de `/opt/caddy/Caddyfile` e rodar
    `docker compose up -d` em `/opt/caddy` (recria o Caddy com a nova rede).
 
+## Cadastro de orientadores
+
+Alunos se cadastram livremente. Orientadores precisam do código em
+`ADVISOR_SIGNUP_CODE` no `.env` (vazio fecha o cadastro de orientador). Para
+trocar o código: editar o `.env` e rodar `docker compose up -d api`. Quem já se
+cadastrou não é afetado.
+
+## Segurança
+
+- A API sobe com `ENVIRONMENT=production` (no compose): recusa iniciar com
+  `SECRET_KEY` fraca (menos de 32 caracteres) e desliga o Swagger (`/docs`).
+- Os cabeçalhos de segurança (HSTS, CSP, nosniff etc.) estão em
+  `deploy/Caddyfile`. O Caddy é compartilhado: ao mudar o bloco, copie-o para
+  `/opt/caddy/Caddyfile` e rode `docker compose exec caddy caddy reload
+  --config /etc/caddy/Caddyfile` em `/opt/caddy`.
+- Envio por WhatsApp exige `WHATSAPP_API_KEY`; sem ela a API não chama a Evolution.
+- `FORWARDED_ALLOW_IPS` no `.env` com a sub-rede da `pgo_edge`
+  (`docker network inspect pgo_edge -f '{{(index .IPAM.Config 0).Subnet}}'`): só o
+  Caddy informa o IP real do cliente, e outro container não consegue forjar o IP
+  para escapar do limite de tentativas de login.
+
+## Log de auditoria
+
+Login (ok e falha), limite de tentativas atingido, cadastro, código de orientador
+recusado, troca de senha e exclusão de conta saem no log da API com `[AUDIT]`:
+
+```bash
+docker logs pgo_api 2>&1 | grep AUDIT
+```
+
 ## Backup
 
 `deploy/backup.sh` gera dump do banco e cópia dos arquivos em `/opt/pgo/backups`
@@ -78,6 +108,11 @@ $E "import httpx;print(httpx.post('http://pgo_evolution:8080/instance/create',he
 $E "import httpx;print(httpx.get('http://pgo_evolution:8080/instance/connect/pgo',headers={'apikey':'$K'}).text[:300])"
 $E "import httpx;print(httpx.get('http://pgo_evolution:8080/instance/connectionState/pgo',headers={'apikey':'$K'}).text)"
 ```
+
+Se um dia o microserviço `services/whatsapp-notifier` for usado, ele exige o
+token compartilhado: `NOTIFIER_TOKEN` no serviço e o mesmo valor em
+`WHATSAPP_SERVICE_TOKEN` na API (`openssl rand -hex 32`). Sem token ele responde
+503 nas rotas de envio.
 
 Para desligar, tire `COMPOSE_PROFILES` e `WHATSAPP_API_URL` do `.env` e rode
 `docker compose up -d api && docker stop pgo_evolution pgo_evolution_redis`.

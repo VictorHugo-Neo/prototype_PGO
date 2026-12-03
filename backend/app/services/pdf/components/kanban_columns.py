@@ -3,6 +3,7 @@ from typing import Dict, List, Optional
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import KeepTogether, Paragraph, Spacer, Table, TableStyle
 from .... import models
+from ..text import esc
 from ..constants import (
     COLOR_BG_CARD,
     COLOR_BORDER,
@@ -17,7 +18,7 @@ from ..styles import format_date
 
 
 def _build_column_header(col: models.KanbanColumn, count: int, palette: dict, styles: Dict[str, ParagraphStyle]) -> Table:
-    header_title = f"<b><font color='{palette['header'].hexval()}'>● {col.title.upper()}</font></b>"
+    header_title = f"<b><font color='{palette['header'].hexval()}'>● {esc(col.title.upper())}</font></b>"
     header_count = f"<font color='{palette['text'].hexval()}'><b>{count} tarefa(s)</b></font>"
 
     table = Table(
@@ -64,7 +65,7 @@ def _build_column_tasks_table(
             clean_desc = t.description.strip().replace("\n", " ")
             if len(clean_desc) > 100:
                 clean_desc = clean_desc[:97] + "..."
-            desc_snippet = f"<br/><font size='7' color='#64748B'>{clean_desc}</font>"
+            desc_snippet = f"<br/><font size='7' color='#64748B'>{esc(clean_desc)}</font>"
 
         creator_tag = ""
         creator_id = getattr(t, "creator_id", None)
@@ -86,7 +87,7 @@ def _build_column_tasks_table(
             elif c_type in (models.TypeUser.STUDENT, "student"):
                 creator_tag = " <font size='7' color='#059669'><b>[Aluno]</b></font>"
 
-        title_html = f"<b>{t.title}</b>{creator_tag}{desc_snippet}"
+        title_html = f"<b>{esc(t.title)}</b>{creator_tag}{desc_snippet}"
         deadline_html = format_date(t.time_estimate, include_time=False)
         if t.time_estimate and t.time_estimate < now and col.slug != completed_slug:
             deadline_html += " <font color='#B91C1C'><b>(Atrasada)</b></font>"

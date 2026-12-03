@@ -2,6 +2,7 @@ from typing import Dict, List, Optional
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import Paragraph, Spacer, Table, TableStyle
 from .... import models
+from ..text import esc
 from ..constants import (
     COLOR_ACCENT,
     COLOR_BG_CARD,
@@ -51,7 +52,7 @@ def build_kanban_summary(
     for col in columns:
         count = sum(1 for t in kanban_tasks if t.status == col.slug)
         kpi_numbers.append(Paragraph(f"{count}", styles["card_number"]))
-        kpi_labels.append(Paragraph(col.title, styles["card_label"]))
+        kpi_labels.append(Paragraph(esc(col.title), styles["card_label"]))
 
     kpi_table = Table([kpi_numbers, kpi_labels], colWidths=[col_w] * num_cols)
     kpi_table.setStyle(
@@ -70,7 +71,7 @@ def build_kanban_summary(
 
     overview_text = (
         f"<b>Total de Tarefas no Quadro:</b> {total_tasks} &nbsp;&nbsp;|&nbsp;&nbsp; "
-        f"<b>Etapa Final ({completion_col.title if completion_col else 'Concluído'}):</b> {completed_tasks} ({pct}%) &nbsp;&nbsp;|&nbsp;&nbsp; "
+        f"<b>Etapa Final ({esc(completion_col.title) if completion_col else 'Concluído'}):</b> {completed_tasks} ({pct}%) &nbsp;&nbsp;|&nbsp;&nbsp; "
         f"<b>Reuniões Realizadas:</b> {confirmed_meetings} de {total_meetings}"
     )
 

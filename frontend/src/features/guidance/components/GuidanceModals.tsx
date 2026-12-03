@@ -25,6 +25,7 @@ interface GuidanceModalsProps {
   isMeetingModalOpen: boolean;
   meetings: Meeting[];
   isAdvisor: boolean;
+  currentUserId?: number | null;
   imageSrc: string | null;
   isCropModalOpen: boolean;
   isDefenseModalOpen?: boolean;
@@ -72,6 +73,7 @@ export function GuidanceModals({
   isMeetingModalOpen,
   meetings,
   isAdvisor,
+  currentUserId,
   imageSrc,
   isCropModalOpen,
   onCloseTaskDetails,
@@ -118,6 +120,7 @@ export function GuidanceModals({
           onAddComment={onAddComment}
           onUploadAttachment={onUploadAttachment}
           onDeleteAttachment={onDeleteAttachment}
+          canManage={isAdvisor || currentUserId == null || selectedTask.creator_id === currentUserId}
         />
       )}
 
@@ -134,6 +137,7 @@ export function GuidanceModals({
         onClose={onCloseMeetings}
         meetings={meetings}
         isAdvisor={isAdvisor}
+        currentUserId={currentUserId}
         onRequestMeeting={onRequestMeeting}
         onUpdateStatus={onUpdateMeetingStatus}
         onUpdateMeeting={onUpdateMeeting}

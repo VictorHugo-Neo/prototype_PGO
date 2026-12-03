@@ -17,4 +17,4 @@ else
 fi
 
 echo "🚀 Iniciando PGO WhatsApp Notifier Microservice na porta 8001..."
-exec "$UVICORN_BIN" app.main:app --host 0.0.0.0 --port 8001 --reload
+exec "$UVICORN_BIN" app.main:app --host "${SERVICE_HOST:-127.0.0.1}" --port 8001 --reload

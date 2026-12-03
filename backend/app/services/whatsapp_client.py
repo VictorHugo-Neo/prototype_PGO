@@ -73,6 +73,10 @@ def send_evolution_api_direct(phone: str, message: str) -> Dict[str, Any]:
         return {"success": False, "reason": "no_evolution_url"}
 
     api_key = getattr(settings, "WHATSAPP_API_KEY", "")
+    if not api_key:
+        # Sem chave a Evolution ficaria aberta a qualquer um na rede; não enviamos.
+        logger.error("WHATSAPP_API_URL definido sem WHATSAPP_API_KEY: envio por WhatsApp desligado.")
+        return {"success": False, "reason": "no_api_key"}
     instance_id = getattr(settings, "WHATSAPP_INSTANCE_ID", "pgo")
     timeout = getattr(settings, "WHATSAPP_TIMEOUT_SECONDS", 5.0)
 
@@ -113,6 +117,11 @@ def send_evolution_api_direct(phone: str, message: str) -> Dict[str, Any]:
     except Exception as exc:
         logger.warning("Erro ao contactar Evolution API direto: %s", exc)
         return {"success": False, "reason": "service_unavailable", "error": str(exc)}
+
+
+def _notifier_headers() -> Dict[str, str]:
+    token = getattr(settings, "WHATSAPP_SERVICE_TOKEN", "")
+    return {"X-Notifier-Token": token} if token else {}
 
 
 def is_whatsapp_service_online() -> bool:
@@ -177,7 +186,7 @@ def dispatch_whatsapp_notification(
         url = f"{service_url}/notify/deadline"
         try:
             with httpx.Client(timeout=settings.WHATSAPP_TIMEOUT_SECONDS) as client:
-                response = client.post(url, json=payload)
+                response = client.post(url, json=payload, headers=_notifier_headers())
                 if response.status_code == 200:
                     data = response.json()
                     logger.info(
@@ -234,7 +243,7 @@ def dispatch_whatsapp_custom_message(
         url = f"{service_url}/notify/custom"
         try:
             with httpx.Client(timeout=settings.WHATSAPP_TIMEOUT_SECONDS) as client:
-                response = client.post(url, json=payload)
+                response = client.post(url, json=payload, headers=_notifier_headers())
                 if response.status_code == 200:
                     data = response.json()
                     logger.info("WhatsApp custom enviado com sucesso para %s via microserviço", student_name)
@@ -262,8 +271,12 @@ def dispatch_whatsapp_custom_message(
 def check_and_notify_upcoming_deadlines(
     db: Session,
     hours_ahead: int = 48,
-    guidance_id: Optional[int] = None,
+    guidance_ids: List[int] | None = None,
 ) -> Dict[str, Any]:
+    """Processa só as orientações listadas. Lista vazia não processa nada.
+
+    Não existe modo "todas as orientações": quem chama precisa dizer quais.
+    """
     now = datetime.utcnow()
     deadline_threshold = now + timedelta(hours=hours_ahead)
 
@@ -273,8 +286,10 @@ def check_and_notify_upcoming_deadlines(
         models.Task.time_estimate <= deadline_threshold,
     )
 
-    if guidance_id:
-        query = query.filter(models.Task.guidance_id == guidance_id)
+    if not guidance_ids:
+        query = query.filter(False)
+    else:
+        query = query.filter(models.Task.guidance_id.in_(guidance_ids))
 
     tasks_to_notify: List[models.Task] = query.all()
 

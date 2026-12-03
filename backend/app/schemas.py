@@ -1,7 +1,19 @@
-from pydantic import BaseModel, EmailStr, ConfigDict, field_validator
-from typing import Optional, List, Literal
+from pydantic import BaseModel, EmailStr, ConfigDict, Field, field_validator
+from typing import Annotated, Optional, List, Literal
 from datetime import datetime
 from .models import TypeUser, StatusTask
+
+# Limites só nas entradas (criar/editar). As respostas não usam estes tipos: dado
+# antigo maior que o limite continua sendo lido.
+PersonName = Annotated[str, Field(min_length=1, max_length=120)]
+Phone = Annotated[str, Field(max_length=30, pattern=r"^[0-9+()\-.\s]*$")]
+Theme = Annotated[str, Field(min_length=1, max_length=250)]
+TaskTitle = Annotated[str, Field(min_length=1, max_length=200)]
+LongText = Annotated[str, Field(max_length=5000)]
+ColumnTitle = Annotated[str, Field(max_length=60)]
+Slug = Annotated[str, Field(max_length=80)]
+MeetingTopic = Annotated[str, Field(min_length=1, max_length=300)]
+
 
 class UserBase(BaseModel):
     name: str
@@ -15,8 +27,31 @@ class TaskBase(BaseModel):
     time_estimate: Optional[datetime] = None
     order: Optional[int] = 0
 
+MIN_PASSWORD_LENGTH = 8
+# bcrypt só usa os primeiros 72 bytes; acima disso o resto seria ignorado em silêncio.
+MAX_PASSWORD_BYTES = 72
+
+
+def validate_password_policy(value: str) -> str:
+    if len(value) < MIN_PASSWORD_LENGTH:
+        raise ValueError(f"A senha deve ter no mínimo {MIN_PASSWORD_LENGTH} caracteres.")
+    if len(value.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        raise ValueError("A senha é longa demais.")
+    if value.strip() == "":
+        raise ValueError("A senha não pode ser só espaços.")
+    return value
+
+
 class UserCreate(UserBase):
-    password: str  
+    name: PersonName
+    phone: Optional[Phone] = None
+    password: str
+    signup_code: Optional[Annotated[str, Field(max_length=128)]] = None
+
+    @field_validator("password")
+    @classmethod
+    def _password_policy(cls, value: str) -> str:
+        return validate_password_policy(value)
 
 class UserResponse(UserBase):
     id: int
@@ -38,10 +73,26 @@ class UserResponse(UserBase):
 TourId = Literal["advisor-dashboard", "advisor-guidance", "student-guidance", "profile"]
 
 class UserUpdate(BaseModel):
-    name: Optional[str] = None
+    # Senha não muda por aqui: use POST /auth/change-password, que pede a senha atual.
+    model_config = ConfigDict(extra="forbid")
+
+    name: Optional[PersonName] = None
     email: Optional[EmailStr] = None
-    phone: Optional[str] = None
-    password: Optional[str] = None
+    phone: Optional[Phone] = None
+
+
+class PasswordChange(BaseModel):
+    current_password: Annotated[str, Field(max_length=128)]
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def _password_policy(cls, value: str) -> str:
+        return validate_password_policy(value)
+
+
+class AccountDelete(BaseModel):
+    password: Annotated[str, Field(max_length=128)]
 
 class LoginData(BaseModel):
     email: str
@@ -68,7 +119,7 @@ class GuidanceCreate(BaseModel):
     coadvisor_id: Optional[int] = None
 
 class GuidanceUpdate(BaseModel):
-    theme: Optional[str] = None
+    theme: Optional[Theme] = None
     defense_date: Optional[datetime] = None
     coadvisor_id: Optional[int] = None
 
@@ -80,7 +131,7 @@ class CoadvisorUpdate(BaseModel):
 
 class GuidanceLink(BaseModel):
     student_email: EmailStr
-    theme: str
+    theme: Theme
     defense_date: Optional[datetime] = None
     coadvisor_email: Optional[EmailStr] = None
 
@@ -122,8 +173,10 @@ class GuidanceList(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class TaskCreate(TaskBase):
+    title: TaskTitle
+    description: Optional[LongText] = None
     guidance_id: int
-    status: Optional[str] = "pending"
+    status: Optional[Slug] = "pending"
     creator_id: Optional[int] = None
 
 class TaskResponse(TaskBase):
@@ -136,14 +189,14 @@ class TaskResponse(TaskBase):
     model_config = ConfigDict(from_attributes=True)
 
 class TaskUpdate(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
+    title: Optional[TaskTitle] = None
+    description: Optional[LongText] = None
     time_estimate: Optional[datetime] = None
-    status: Optional[str] = None
+    status: Optional[Slug] = None
     order: Optional[int] = None
 
 class TaskUpdateStatus(BaseModel):
-    status: str
+    status: Slug
 
 class KanbanColumnBase(BaseModel):
     title: str
@@ -151,17 +204,17 @@ class KanbanColumnBase(BaseModel):
     order: Optional[int] = 0
 
 class KanbanColumnCreate(BaseModel):
-    title: str
-    color: Optional[str] = "bg-gray-100"
+    title: ColumnTitle
+    color: Optional[Annotated[str, Field(max_length=40)]] = "bg-gray-100"
     order: Optional[int] = None
 
 class KanbanColumnUpdate(BaseModel):
-    title: Optional[str] = None
-    color: Optional[str] = None
+    title: Optional[ColumnTitle] = None
+    color: Optional[Annotated[str, Field(max_length=40)]] = None
     order: Optional[int] = None
 
 class KanbanColumnReorder(BaseModel):
-    column_ids: List[int]
+    column_ids: Annotated[List[int], Field(max_length=100)]
 
 class KanbanColumnResponse(BaseModel):
     id: int
@@ -175,7 +228,7 @@ class KanbanColumnResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class CommentCreate(BaseModel):
-    content: str
+    content: Annotated[str, Field(min_length=1, max_length=5000)]
     task_id: int
 
 class CommentResponse(BaseModel):
@@ -194,9 +247,9 @@ class AttachmentCreate(BaseModel):
     task_id: int
 
 class AttachmentResponse(BaseModel):
+    # Sem file_path: o caminho interno no servidor não interessa ao cliente.
     id: int
     filename: str
-    file_path: str
     created_at: datetime
     
     model_config = ConfigDict(from_attributes=True)
@@ -217,9 +270,9 @@ class NotificationResponse(BaseModel):
 class NotificationSendRequest(BaseModel):
     target_type: str
     student_id: Optional[int] = None
-    channel: str = "both"
-    title: Optional[str] = None
-    message: str
+    channel: Literal["platform", "whatsapp", "both"] = "both"
+    title: Optional[Annotated[str, Field(max_length=120)]] = None
+    message: Annotated[str, Field(max_length=2000)]
 
 class RecipientDispatchResult(BaseModel):
     student_id: int
@@ -240,16 +293,18 @@ class NotificationSendSummaryResponse(BaseModel):
 
 class MeetingCreate(BaseModel):
     date: datetime
-    topic: str
+    topic: MeetingTopic
     guidance_id: int
 
+MeetingStatus = Literal["pending", "confirmed", "rejected"]
+
 class MeetingUpdateStatus(BaseModel):
-    status: str 
+    status: MeetingStatus
 
 class MeetingUpdate(BaseModel):
     date: Optional[datetime] = None
-    topic: Optional[str] = None
-    status: Optional[str] = None
+    topic: Optional[MeetingTopic] = None
+    status: Optional[MeetingStatus] = None
 
 class MeetingResponse(BaseModel):
     id: int

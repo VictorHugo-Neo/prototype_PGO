@@ -98,7 +98,7 @@ export function SendNotificationModal({
     try {
       if (typeof notificationService.notifyDeadlines === 'function') {
         const res = await notificationService.notifyDeadlines({
-          guidance_id: targetType === 'individual' ? selectedStudentId : undefined,
+          student_id: targetType === 'individual' ? selectedStudentId : undefined,
           hours_ahead: 48,
         });
         setDeadlineAlertSuccess(

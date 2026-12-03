@@ -29,6 +29,8 @@ interface TaskDetailsModalProps {
   onAddComment: (taskId: number, content: string) => Promise<void>;
   onUploadAttachment: (taskId: number, file: File) => Promise<void>;
   onDeleteAttachment?: (attachmentId: number) => Promise<void>;
+  /** Editar o conteúdo e excluir: orientador ou quem criou a tarefa (o backend também confere). */
+  canManage?: boolean;
 }
 
 export function TaskDetailsModal({
@@ -43,6 +45,7 @@ export function TaskDetailsModal({
   onAddComment,
   onUploadAttachment,
   onDeleteAttachment,
+  canManage = true,
 }: TaskDetailsModalProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [confirmingAttachmentId, setConfirmingAttachmentId] = useState<number | null>(null);
@@ -249,7 +252,7 @@ export function TaskDetailsModal({
           </div>
 
           <div className="flex items-center gap-1.5">
-            {!isEditing && (
+            {!isEditing && canManage && (
               <>
                 <button
                   type="button"

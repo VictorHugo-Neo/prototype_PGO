@@ -92,7 +92,6 @@ export interface Comment {
 export interface Attachment {
   id: number;
   filename: string;
-  file_path: string;
   created_at: string;
   task_id: number;
 }
@@ -201,10 +200,6 @@ export interface StudentGuidance {
 
 export interface WhatsAppStatusResponse {
   online: boolean;
-  service_url?: string;
-  api_url?: string;
-  instance_id?: string;
-  provider?: string;
 }
 
 export interface NotifyDeadlinesResponse {
@@ -276,4 +271,5 @@ export interface RegisterPayload {
   password: string;
   type: UserType;
   phone?: string;
+  signup_code?: string;
 }

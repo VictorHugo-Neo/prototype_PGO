@@ -25,6 +25,8 @@ class User(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     avatar_path = Column(String, nullable=True)
     completed_tours = Column(JSON, nullable=True, default=list)
+    # Vai no JWT ("ver"). Aumentar invalida todos os tokens já emitidos (ex.: troca de senha).
+    token_version = Column(Integer, nullable=False, default=0, server_default="0")
     
     guidelines_advisor = relationship("Guidance", 
                                     foreign_keys= "Guidance.advisor_id",
