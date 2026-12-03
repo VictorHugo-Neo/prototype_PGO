@@ -217,9 +217,7 @@ def test_get_whatsapp_status(client):
         res = client.get("/notifications/whatsapp-status", headers=headers)
         assert res.status_code == 200
         data = res.json()
-        assert data["online"] is True
-        assert "instance_id" in data
-        assert "service_url" in data
+        assert data == {"online": True}
     db.close()
 
 def test_notify_deadlines_endpoint(client):

@@ -59,6 +59,15 @@ def _setup_guidance_with_task():
     return advisor, student, outsider, task
 
 
+def _disk_path(attachment_id):
+    # A API não devolve mais o caminho interno; o teste lê do banco.
+    session = SessionLocal()
+    try:
+        return session.get(models.Attachment, attachment_id).file_path
+    finally:
+        session.close()
+
+
 def _upload(task_id):
     return client.post(
         f"/attachments/task/{task_id}",
@@ -73,11 +82,12 @@ def test_student_can_delete_attachment_and_file_is_removed():
     created = _upload(task.id)
     assert created.status_code == 200
     att = created.json()
-    assert os.path.exists(att["file_path"])
+    att_path = _disk_path(att["id"])
+    assert os.path.exists(att_path)
 
     resp = client.delete(f"/attachments/{att['id']}")
     assert resp.status_code == 204
-    assert not os.path.exists(att["file_path"])
+    assert not os.path.exists(att_path)
 
     remaining = client.get(f"/attachments/task/{task.id}").json()
     assert all(a["id"] != att["id"] for a in remaining)
@@ -87,6 +97,7 @@ def test_advisor_can_delete_attachment():
     advisor, student, _, task = _setup_guidance_with_task()
     app.dependency_overrides[deps.get_current_user] = lambda: student
     att = _upload(task.id).json()
+    att_path = _disk_path(att["id"])
 
     app.dependency_overrides[deps.get_current_user] = lambda: advisor
     assert client.delete(f"/attachments/{att['id']}").status_code == 204
@@ -96,15 +107,16 @@ def test_outsider_cannot_delete_attachment():
     _, student, outsider, task = _setup_guidance_with_task()
     app.dependency_overrides[deps.get_current_user] = lambda: student
     att = _upload(task.id).json()
+    att_path = _disk_path(att["id"])
 
     app.dependency_overrides[deps.get_current_user] = lambda: outsider
     try:
         resp = client.delete(f"/attachments/{att['id']}")
         assert resp.status_code == 403
-        assert os.path.exists(att["file_path"])
+        assert os.path.exists(att_path)
     finally:
-        if os.path.exists(att["file_path"]):
-            os.remove(att["file_path"])
+        if os.path.exists(att_path):
+            os.remove(att_path)
 
 
 def test_delete_missing_attachment_returns_404():
@@ -127,6 +139,7 @@ def test_outsider_cannot_list_attachments():
     _, student, outsider, task = _setup_guidance_with_task()
     app.dependency_overrides[deps.get_current_user] = lambda: student
     att = _upload(task.id).json()
+    att_path = _disk_path(att["id"])
 
     app.dependency_overrides[deps.get_current_user] = lambda: outsider
     try:
@@ -140,6 +153,7 @@ def test_members_can_upload_and_list_attachments():
     advisor, student, _, task = _setup_guidance_with_task()
     app.dependency_overrides[deps.get_current_user] = lambda: advisor
     att = _upload(task.id).json()
+    att_path = _disk_path(att["id"])
 
     app.dependency_overrides[deps.get_current_user] = lambda: student
     listed = client.get(f"/attachments/task/{task.id}")
@@ -159,6 +173,7 @@ def test_members_can_download_attachment_with_original_name():
     advisor, student, _, task = _setup_guidance_with_task()
     app.dependency_overrides[deps.get_current_user] = lambda: student
     att = _upload(task.id).json()
+    att_path = _disk_path(att["id"])
 
     app.dependency_overrides[deps.get_current_user] = lambda: advisor
     try:
@@ -174,6 +189,7 @@ def test_outsider_cannot_download_attachment():
     _, student, outsider, task = _setup_guidance_with_task()
     app.dependency_overrides[deps.get_current_user] = lambda: student
     att = _upload(task.id).json()
+    att_path = _disk_path(att["id"])
 
     app.dependency_overrides[deps.get_current_user] = lambda: outsider
     try:
@@ -192,8 +208,9 @@ def test_uploads_are_not_served_publicly():
     _, student, _, task = _setup_guidance_with_task()
     app.dependency_overrides[deps.get_current_user] = lambda: student
     att = _upload(task.id).json()
+    att_path = _disk_path(att["id"])
     try:
-        public_url = "/" + att["file_path"].replace("\\", "/")
+        public_url = "/" + att_path.replace("\\", "/")
         assert client.get(public_url).status_code == 404
         assert client.get(public_url.replace("/uploads/", "/./uploads/")).status_code == 404
     finally:

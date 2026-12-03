@@ -32,6 +32,19 @@ describe('MeetingsModal - Complete Meeting CRUD', () => {
     onDeleteMeeting: vi.fn().mockResolvedValue(undefined),
   };
 
+  it('shows edit/delete to a student only on meetings the student requested', () => {
+    const meetings: Meeting[] = [
+      { ...sampleMeetings[0], creator_id: 7 },
+      { ...sampleMeetings[1], creator_id: 99 },
+    ];
+    render(<MeetingsModal {...defaultProps} meetings={meetings} isAdvisor={false} currentUserId={7} />);
+
+    expect(screen.getByRole('button', { name: /Editar reunião Definição do Tema/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Excluir reunião Definição do Tema/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Editar reunião Revisão da Introdução/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Excluir reunião Revisão da Introdução/i })).not.toBeInTheDocument();
+  });
+
   it('does not render when isOpen is false', () => {
     const { container } = render(
       <MeetingsModal {...defaultProps} isOpen={false} />

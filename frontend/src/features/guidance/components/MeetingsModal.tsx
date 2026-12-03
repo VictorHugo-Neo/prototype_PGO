@@ -12,6 +12,8 @@ interface MeetingsModalProps {
   onUpdateStatus: (meetingId: number, status: 'confirmed' | 'rejected') => Promise<void>;
   onUpdateMeeting: (meetingId: number, data: MeetingUpdatePayload) => Promise<Meeting | void>;
   onDeleteMeeting: (meetingId: number) => Promise<void>;
+  /** Sem ele, os botões aparecem e o backend decide; com ele, o aluno só vê os das reuniões que pediu. */
+  currentUserId?: number | null;
 }
 
 function formatDateTimeLocal(dateStr: string): string {
@@ -35,7 +37,11 @@ export function MeetingsModal({
   onUpdateStatus,
   onUpdateMeeting,
   onDeleteMeeting,
+  currentUserId,
 }: MeetingsModalProps) {
+  const canManageMeeting = (meeting: Meeting) =>
+    isAdvisor || currentUserId == null || meeting.creator_id === currentUserId;
+
   const [newDate, setNewDate] = useState('');
   const [newTopic, setNewTopic] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -353,6 +359,8 @@ export function MeetingsModal({
                           </>
                         )}
 
+                        {canManageMeeting(meeting) && (
+                          <>
                         <button
                           type="button"
                           onClick={() => startEditing(meeting)}
@@ -372,6 +380,8 @@ export function MeetingsModal({
                         >
                           <Trash2 size={15} />
                         </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   );

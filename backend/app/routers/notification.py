@@ -8,6 +8,13 @@ from ..services.whatsapp_client import dispatch_whatsapp_custom_message
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
+WHATSAPP_ERROR_MESSAGES = {
+    "no_phone": "Aluno sem telefone cadastrado.",
+    "service_unavailable": "Serviço de WhatsApp indisponível no momento.",
+    "no_evolution_url": "Envio por WhatsApp não está configurado.",
+    "no_api_key": "Envio por WhatsApp não está configurado.",
+}
+
 @router.get("/", response_model=List[schemas.NotificationResponse])
 def get_my_notifications(
     db: Session = Depends(get_db),
@@ -175,7 +182,8 @@ def send_notification(
                 if wp_res.get("success"):
                     whatsapp_success = True
                 else:
-                    whatsapp_error = wp_res.get("error") or wp_res.get("reason") or "Falha no envio do WhatsApp"
+                    # O detalhe (resposta da Evolution, URL) fica no log do servidor.
+                    whatsapp_error = WHATSAPP_ERROR_MESSAGES.get(wp_res.get("reason"), "Falha no envio pelo WhatsApp.")
             else:
                 whatsapp_skipped = True
 
@@ -213,15 +221,11 @@ def send_notification(
 def get_whatsapp_status(
     current_user: models.User = Depends(deps.get_current_user),
 ):
+    # Só o que a tela precisa: endereços internos da infraestrutura não saem da API.
+    if current_user.type != models.TypeUser.ADVISOR:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Apenas orientadores consultam o status do WhatsApp.")
     from ..services.whatsapp_client import is_whatsapp_service_online
-    from ..config import settings
-    return {
-        "online": is_whatsapp_service_online(),
-        "service_url": getattr(settings, "WHATSAPP_SERVICE_URL", "http://localhost:8001"),
-        "api_url": getattr(settings, "WHATSAPP_API_URL", "http://localhost:8080"),
-        "instance_id": getattr(settings, "WHATSAPP_INSTANCE_ID", "pgo"),
-        "provider": getattr(settings, "WHATSAPP_PROVIDER", "evolution"),
-    }
+    return {"online": is_whatsapp_service_online()}
 
 
 @router.post("/notify-deadlines")

@@ -3,6 +3,20 @@
 pgo.tearweb.com {
 	encode zstd gzip
 
+	# Cabeçalhos de segurança para o site e a API.
+	# CSP: scripts só do próprio domínio; 'unsafe-inline' só em estilos, porque o
+	# react-easy-crop injeta uma tag <style>. blob: cobre a prévia do PDF e o recorte da foto.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+		-Via
+	}
+
 	# API: o prefixo /api é removido antes de chegar ao FastAPI.
 	handle_path /api/* {
 		request_body {

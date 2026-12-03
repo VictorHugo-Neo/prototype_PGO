@@ -28,6 +28,8 @@ services:
     restart: always
     environment:
       PROJECT_NAME: PGO API
+      # Exige SECRET_KEY forte e desliga o Swagger (/docs).
+      ENVIRONMENT: production
       API_V1_STR: /api/v1
       DATABASE_URL: postgresql://pgo:${POSTGRES_PASSWORD}@db:5432/pgo
       SECRET_KEY: ${SECRET_KEY:?defina no .env}

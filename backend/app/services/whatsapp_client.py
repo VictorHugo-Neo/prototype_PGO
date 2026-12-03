@@ -73,6 +73,10 @@ def send_evolution_api_direct(phone: str, message: str) -> Dict[str, Any]:
         return {"success": False, "reason": "no_evolution_url"}
 
     api_key = getattr(settings, "WHATSAPP_API_KEY", "")
+    if not api_key:
+        # Sem chave a Evolution ficaria aberta a qualquer um na rede; não enviamos.
+        logger.error("WHATSAPP_API_URL definido sem WHATSAPP_API_KEY: envio por WhatsApp desligado.")
+        return {"success": False, "reason": "no_api_key"}
     instance_id = getattr(settings, "WHATSAPP_INSTANCE_ID", "pgo")
     timeout = getattr(settings, "WHATSAPP_TIMEOUT_SECONDS", 5.0)
 

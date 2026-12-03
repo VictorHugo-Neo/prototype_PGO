@@ -6,6 +6,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from .database import engine, Base, get_db
+from .config import settings
 
 from .routers import users, auth, guidance, task, comment, attachment, notification, meeting, report, stats, kanban
 
@@ -158,22 +159,38 @@ def init_db():
 
 init_db()
 
-app = FastAPI(title="PGO API", version="1.0.0")
+_docs = settings.api_docs_enabled
+app = FastAPI(
+    title="PGO API",
+    version="1.0.0",
+    docs_url="/docs" if _docs else None,
+    redoc_url="/redoc" if _docs else None,
+    openapi_url="/openapi.json" if _docs else None,
+)
 
-origins = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "https://prototype-pgo.vercel.app",
-]
-origins += [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
-
+# A autenticação é por token no cabeçalho Authorization, sem cookies: não há
+# motivo para allow_credentials. Content-Disposition é lido no download do relatório.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+    expose_headers=["Content-Disposition"],
 )
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    # Também ficam no Caddy; aqui valem mesmo se a API for exposta por outro caminho.
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    if not request.url.path.startswith("/static/"):
+        # Respostas da API têm dados pessoais: nada de cache em proxy ou disco.
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
 
 app.include_router(users.router)
 app.include_router(auth.router)

@@ -45,6 +45,16 @@ Alunos se cadastram livremente. Orientadores precisam do código em
 trocar o código: editar o `.env` e rodar `docker compose up -d api`. Quem já se
 cadastrou não é afetado.
 
+## Segurança
+
+- A API sobe com `ENVIRONMENT=production` (no compose): recusa iniciar com
+  `SECRET_KEY` fraca (menos de 32 caracteres) e desliga o Swagger (`/docs`).
+- Os cabeçalhos de segurança (HSTS, CSP, nosniff etc.) estão em
+  `deploy/Caddyfile`. O Caddy é compartilhado: ao mudar o bloco, copie-o para
+  `/opt/caddy/Caddyfile` e rode `docker compose exec caddy caddy reload
+  --config /etc/caddy/Caddyfile` em `/opt/caddy`.
+- Envio por WhatsApp exige `WHATSAPP_API_KEY`; sem ela a API não chama a Evolution.
+
 ## Backup
 
 `deploy/backup.sh` gera dump do banco e cópia dos arquivos em `/opt/pgo/backups`

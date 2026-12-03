@@ -231,9 +231,9 @@ class AttachmentCreate(BaseModel):
     task_id: int
 
 class AttachmentResponse(BaseModel):
+    # Sem file_path: o caminho interno no servidor não interessa ao cliente.
     id: int
     filename: str
-    file_path: str
     created_at: datetime
     
     model_config = ConfigDict(from_attributes=True)
