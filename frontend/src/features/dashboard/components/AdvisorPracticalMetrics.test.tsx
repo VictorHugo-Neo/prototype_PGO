@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AdvisorPracticalMetrics } from './AdvisorPracticalMetrics';
@@ -14,6 +14,18 @@ vi.mock('react-router-dom', async () => {
 });
 
 describe('AdvisorPracticalMetrics - Academic Usability for Advisors', () => {
+  // As métricas dependem da data atual (dias até a banca). Fixar "hoje" evita
+  // que os testes mudem de resultado conforme o calendário avança.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-01T12:00:00'));
+    mockNavigate.mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const sampleGuidances: StudentGuidance[] = [
     {
       id: 1,
@@ -127,11 +139,8 @@ describe('AdvisorPracticalMetrics - Academic Usability for Advisors', () => {
       </MemoryRouter>
     );
 
-    const defenseItem = screen.getByText('Lucas Silva').closest('div[class*="cursor-pointer"]');
-    if (defenseItem) {
-      fireEvent.click(defenseItem);
-      expect(mockNavigate).toHaveBeenCalledWith('/guidance/1');
-    }
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir quadro de Lucas Silva' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/guidance/1');
   });
 
   it('calls onNotifyStudent when clicking notify button on student needing attention', () => {
