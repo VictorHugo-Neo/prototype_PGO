@@ -54,6 +54,10 @@ cadastrou não é afetado.
   `/opt/caddy/Caddyfile` e rode `docker compose exec caddy caddy reload
   --config /etc/caddy/Caddyfile` em `/opt/caddy`.
 - Envio por WhatsApp exige `WHATSAPP_API_KEY`; sem ela a API não chama a Evolution.
+- `FORWARDED_ALLOW_IPS` no `.env` com a sub-rede da `pgo_edge`
+  (`docker network inspect pgo_edge -f '{{(index .IPAM.Config 0).Subnet}}'`): só o
+  Caddy informa o IP real do cliente, e outro container não consegue forjar o IP
+  para escapar do limite de tentativas de login.
 
 ## Backup
 

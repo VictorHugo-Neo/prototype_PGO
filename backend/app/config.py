@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings
 from functools import lru_cache
+from typing import Literal
 from pydantic import ConfigDict, model_validator
 
 KNOWN_PLACEHOLDER_SECRETS = {
@@ -13,7 +14,8 @@ class Settings(BaseSettings):
     API_V1_STR: str
     DATABASE_URL: str
     SECRET_KEY: str
-    ALGORITHM: str = "HS256"
+    # Só HMAC: a mesma SECRET_KEY assina e confere. "none" e algoritmos assimétricos são recusados.
+    ALGORITHM: Literal["HS256", "HS384", "HS512"] = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     WHATSAPP_SERVICE_URL: str = "http://localhost:8001"
     WHATSAPP_TIMEOUT_SECONDS: float = 3.0

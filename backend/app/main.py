@@ -1,5 +1,8 @@
 import os
 from fastapi import FastAPI, Depends, HTTPException
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -178,6 +181,40 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
     expose_headers=["Content-Disposition"],
 )
+
+
+FIELD_LABELS = {
+    "name": "nome", "phone": "telefone", "theme": "tema", "title": "título",
+    "description": "descrição", "content": "comentário", "topic": "pauta",
+    "message": "mensagem", "password": "senha", "new_password": "nova senha",
+}
+
+
+def _validation_message(error: dict) -> str:
+    field = next((str(p) for p in reversed(error.get("loc", ())) if isinstance(p, str)), "")
+    label = FIELD_LABELS.get(field, field or "campo")
+    ctx = error.get("ctx") or {}
+    kind = error.get("type", "")
+    if kind == "string_too_long":
+        return f"O campo {label} deve ter no máximo {ctx.get('max_length')} caracteres."
+    if kind == "string_too_short":
+        return f"O campo {label} não pode ficar vazio."
+    if kind == "string_pattern_mismatch":
+        return f"O campo {label} tem caracteres inválidos."
+    if kind == "value_error":
+        # Mensagens dos nossos validadores (ex.: política de senha) já estão em português.
+        return str(ctx.get("error") or error.get("msg", "Dados inválidos."))
+    return f"Valor inválido no campo {label}."
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request, exc: RequestValidationError):
+    # As telas mostram `detail` como texto: uma lista de objetos ali quebraria a mensagem.
+    errors = jsonable_encoder(exc.errors())
+    return JSONResponse(
+        status_code=422,
+        content={"detail": _validation_message(errors[0]) if errors else "Dados inválidos.", "errors": errors},
+    )
 
 
 @app.middleware("http")

@@ -233,3 +233,17 @@ def test_cors_does_not_allow_legacy_origin():
     allowed = preflight("http://localhost:5173")
     assert allowed.headers["access-control-allow-origin"] == "http://localhost:5173"
     assert "access-control-allow-credentials" not in allowed.headers
+
+
+# Baixos: limites de tamanho e mensagem de validação legível ----------
+
+def test_text_limits_return_readable_message(scenario):
+    advisor, _, guidance, _ = scenario
+    as_user(advisor)
+    resp = client.post("/tasks/", json={"title": "x" * 201, "guidance_id": guidance.id})
+    assert resp.status_code == 422
+    assert resp.json()["detail"] == "O campo título deve ter no máximo 200 caracteres."
+    resp = client.put("/users/me", json={"phone": "<script>"})
+    assert resp.status_code == 422 and isinstance(resp.json()["detail"], str)
+    weak = client.post("/auth/signup", json={"name": "A", "email": "a@t.com", "type": "student", "password": "curta"})
+    assert "no mínimo 8 caracteres" in weak.json()["detail"]

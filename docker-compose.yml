@@ -30,6 +30,9 @@ services:
       PROJECT_NAME: PGO API
       # Exige SECRET_KEY forte e desliga o Swagger (/docs).
       ENVIRONMENT: production
+      # Quem pode informar o IP real do cliente (X-Forwarded-For). O limite de tentativas
+      # de login usa esse IP. Restrinja à sub-rede da pgo_edge (ver deploy/README.md).
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-*}
       API_V1_STR: /api/v1
       DATABASE_URL: postgresql://pgo:${POSTGRES_PASSWORD}@db:5432/pgo
       SECRET_KEY: ${SECRET_KEY:?defina no .env}

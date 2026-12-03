@@ -1,8 +1,8 @@
 import hmac
 from passlib.context import CryptContext
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
-from jose import jwt
+import jwt
 from .config import settings
 
 SECRET_KEY = settings.SECRET_KEY
@@ -19,11 +19,9 @@ def get_password_hash(password):
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     to_encode = data.copy()
-    if expires_delta:
-        expire = datetime.utcnow() + expires_delta
-    else:
-        expire = datetime.utcnow() + timedelta(minutes=15)
-    to_encode.update({"exp": expire})
+    now = datetime.now(timezone.utc)
+    expire = now + (expires_delta or timedelta(minutes=15))
+    to_encode.update({"exp": expire, "iat": now})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
@@ -41,6 +39,6 @@ def is_valid_advisor_signup_code(code: Optional[str]) -> bool:
 
 def issue_token_for(user) -> str:
     return create_access_token(
-        data={"sub": user.email, "id": user.id, "type": user.type, "ver": user.token_version or 0},
+        data={"sub": user.email, "id": user.id, "type": getattr(user.type, "value", user.type), "ver": user.token_version or 0},
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
     )
