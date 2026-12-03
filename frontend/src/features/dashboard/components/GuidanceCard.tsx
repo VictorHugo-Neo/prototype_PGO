@@ -47,10 +47,10 @@ export function GuidanceCard({ guidance, summary, onNotify }: GuidanceCardProps)
       role="button"
       tabIndex={0}
       aria-label={`Quadro de orientação de ${guidance.student.name}`}
-      className="bg-white rounded-2xl p-5 shadow-xs hover:shadow-sm transition-all duration-200 cursor-pointer group focus:outline-none focus:ring-2 focus:ring-blue-500 active:scale-[0.99] flex flex-col justify-between"
+      className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-sm transition-all duration-200 cursor-pointer group focus:outline-none focus:ring-2 focus:ring-blue-500 active:scale-[0.99] flex flex-col justify-between"
     >
       <div>
-        <div className="flex items-start gap-3.5 mb-3.5">
+        <div className="flex items-start gap-3 sm:gap-3.5 mb-3 sm:mb-3.5">
           <div className="w-10 h-10 rounded-full bg-blue-50 overflow-hidden flex items-center justify-center shrink-0 mt-0.5">
             {guidance.student.avatar_path ? (
               <img
@@ -89,11 +89,11 @@ export function GuidanceCard({ guidance, summary, onNotify }: GuidanceCardProps)
                       e.stopPropagation();
                     }
                   }}
-                  className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer shrink-0"
+                  className="-my-1.5 -mr-1.5 p-2.5 sm:my-0 sm:mr-0 sm:p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   title={`Notificar ${guidance.student.name}`}
                   aria-label={`Notificar ${guidance.student.name}`}
                 >
-                  <BellRing size={14} />
+                  <BellRing size={15} />
                 </button>
               )}
             </div>
@@ -103,7 +103,7 @@ export function GuidanceCard({ guidance, summary, onNotify }: GuidanceCardProps)
           </div>
         </div>
 
-        <div className="my-3 py-2.5 px-3 bg-gray-50/80 rounded-xl space-y-1.5">
+        <div className="my-2.5 sm:my-3 py-2.5 px-3 bg-gray-50/80 rounded-xl space-y-1.5">
           <div className="flex justify-between items-center text-xs">
             <span className="font-medium text-gray-600 flex items-center gap-1.5">
               <KanbanSquare size={13} className="text-blue-500" aria-hidden="true" />
@@ -139,7 +139,7 @@ export function GuidanceCard({ guidance, summary, onNotify }: GuidanceCardProps)
         </div>
 
         {summary?.columns && summary.columns.length > 0 && totalTasks > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-3">
+          <div className="hidden sm:flex flex-wrap gap-1.5 mb-3">
             {summary.columns.map((col) => (
               <span
                 key={col.slug}
@@ -153,7 +153,7 @@ export function GuidanceCard({ guidance, summary, onNotify }: GuidanceCardProps)
         )}
       </div>
 
-      <div className="pt-2 flex justify-between items-center text-xs text-gray-500">
+      <div className="pt-1 sm:pt-2 flex justify-between items-center gap-2 text-xs text-gray-500">
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex items-center gap-1 text-[11px] text-gray-500">
             <Calendar size={12} className="text-gray-400" aria-hidden="true" />

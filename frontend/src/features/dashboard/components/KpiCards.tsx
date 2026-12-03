@@ -27,11 +27,11 @@ export function KpiCards({ stats }: KpiCardsProps) {
   const pendingMeetings = stats?.pending_meetings || 0;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-xs text-gray-500 font-semibold tracking-wide uppercase">Total de Alunos</p>
-          <div className="w-8 h-8 rounded-lg bg-blue-50/80 text-blue-600 flex items-center justify-center">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
+        <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
+          <p className="text-[11px] sm:text-xs text-gray-500 font-semibold tracking-wide uppercase leading-snug">Total de Alunos</p>
+          <div className="hidden sm:flex w-8 h-8 rounded-lg shrink-0 bg-blue-50/80 text-blue-600 items-center justify-center">
             <Users size={16} aria-hidden="true" />
           </div>
         </div>
@@ -41,10 +41,10 @@ export function KpiCards({ stats }: KpiCardsProps) {
         </div>
       </div>
 
-      <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-xs text-gray-500 font-semibold tracking-wide uppercase">Tarefas Concluídas</p>
-          <div className="w-8 h-8 rounded-lg bg-emerald-50/80 text-emerald-600 flex items-center justify-center">
+      <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
+        <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
+          <p className="text-[11px] sm:text-xs text-gray-500 font-semibold tracking-wide uppercase leading-snug">Tarefas Concluídas</p>
+          <div className="hidden sm:flex w-8 h-8 rounded-lg shrink-0 bg-emerald-50/80 text-emerald-600 items-center justify-center">
             <CheckSquare size={16} aria-hidden="true" />
           </div>
         </div>
@@ -52,7 +52,7 @@ export function KpiCards({ stats }: KpiCardsProps) {
           <div className="flex items-baseline justify-between">
             <div className="flex items-baseline gap-1.5">
               <h3 className="text-2xl font-extrabold text-gray-900 tracking-tight">{completedTasksCount}</h3>
-              <span className="text-xs text-gray-400 font-medium">/ {totalTasksCount} total</span>
+              <span className="text-[11px] sm:text-xs text-gray-400 font-medium">/ {totalTasksCount} total</span>
             </div>
             <span className="text-xs font-bold text-emerald-600">{overallProgress}%</span>
           </div>
@@ -69,10 +69,10 @@ export function KpiCards({ stats }: KpiCardsProps) {
         </div>
       </div>
 
-      <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-xs text-gray-500 font-semibold tracking-wide uppercase">Em Andamento (WIP)</p>
-          <div className="w-8 h-8 rounded-lg bg-indigo-50/80 text-indigo-600 flex items-center justify-center">
+      <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
+        <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
+          <p className="text-[11px] sm:text-xs text-gray-500 font-semibold tracking-wide uppercase leading-snug">Em Andamento (WIP)</p>
+          <div className="hidden sm:flex w-8 h-8 rounded-lg shrink-0 bg-indigo-50/80 text-indigo-600 items-center justify-center">
             <PlayCircle size={16} aria-hidden="true" />
           </div>
         </div>
@@ -82,11 +82,11 @@ export function KpiCards({ stats }: KpiCardsProps) {
         </div>
       </div>
 
-      <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-xs text-gray-500 font-semibold tracking-wide uppercase">Reuniões Pendentes</p>
+      <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
+        <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
+          <p className="text-[11px] sm:text-xs text-gray-500 font-semibold tracking-wide uppercase leading-snug">Reuniões Pendentes</p>
           <div
-            className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+            className={`hidden sm:flex w-8 h-8 rounded-lg shrink-0 items-center justify-center ${
               pendingMeetings > 0 ? 'bg-amber-50 text-amber-600' : 'bg-gray-50 text-gray-400'
             }`}
           >

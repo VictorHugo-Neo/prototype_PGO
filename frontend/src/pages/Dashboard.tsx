@@ -21,6 +21,7 @@ import {
 import { AdvisorPracticalMetrics } from '../features/dashboard/components/AdvisorPracticalMetrics';
 import { LinkStudentModal } from '../features/dashboard/components/LinkStudentModal';
 import { SendNotificationModal } from '../features/notifications/components/SendNotificationModal';
+import { DashboardSectionNav } from '../features/dashboard/components/DashboardSectionNav';
 import { GuidedTour } from '../features/onboarding/components/GuidedTour';
 import { useTour } from '../features/onboarding/hooks/useTour';
 import { TOURS } from '../features/onboarding/tours';
@@ -48,6 +49,15 @@ export default function Dashboard() {
 
   const [metricsTab, setMetricsTab] = useState<'practical' | 'kanban'>('practical');
   const tour = useTour('advisor-dashboard', !loading);
+
+  const sections = useMemo(
+    () => [
+      { id: 'secao-resumo', label: 'Resumo' },
+      { id: 'secao-painel', label: 'Painel' },
+      { id: 'secao-orientacoes', label: 'Alunos', count: guidances.length },
+    ],
+    [guidances.length]
+  );
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -173,8 +183,8 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/60 p-4 sm:p-6 md:p-8">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen bg-slate-50 px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 md:p-8">
+      <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
         <DashboardHeader
           onLogout={handleLogout}
           onOpenNotificationModal={() => {
@@ -185,28 +195,30 @@ export default function Dashboard() {
           onOpenGuide={tour.openTour}
         />
 
-        <section aria-label="Indicadores chave" data-tour="advisor-kpis">
+        <DashboardSectionNav sections={sections} />
+
+        <section id="secao-resumo" aria-label="Indicadores chave" data-tour="advisor-kpis" className="scroll-mt-20 lg:scroll-mt-6">
           <KpiCards stats={stats} />
         </section>
 
-        <section aria-label="Painel de métricas e acompanhamento" className="space-y-3" data-tour="advisor-metrics">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-4 py-2.5 rounded-2xl shadow-xs">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-gray-900">Painel do Orientador</span>
+        <section id="secao-painel" aria-label="Painel de métricas e acompanhamento" className="space-y-3 scroll-mt-20 lg:scroll-mt-6" data-tour="advisor-metrics">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 bg-white p-2 sm:px-4 sm:py-2.5 rounded-2xl shadow-xs">
+            <div className="hidden sm:flex items-center gap-2 min-w-0">
+              <span className="text-xs font-bold text-gray-900 shrink-0">Painel do Orientador</span>
               <span className="text-gray-300">|</span>
-              <p className="text-[11px] text-gray-500">
+              <p className="text-[11px] text-gray-500 truncate">
                 {metricsTab === 'practical'
                   ? 'Prazos de bancas, acompanhamento preventivo e reuniões pendentes'
                   : 'Distribuição agregada das colunas do Kanban e ranking'}
               </p>
             </div>
 
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              <div className="flex items-center bg-gray-100/90 p-0.5 rounded-xl text-xs">
+            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+              <div className="flex-1 sm:flex-none grid grid-cols-2 bg-gray-100/90 p-0.5 rounded-xl text-sm sm:text-xs">
                 <button
                   type="button"
                   onClick={() => setMetricsTab('practical')}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1.5 px-3 h-10 sm:h-auto sm:py-1 rounded-lg font-semibold whitespace-nowrap transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     metricsTab === 'practical'
                       ? 'bg-white text-blue-700 shadow-xs'
                       : 'text-gray-500 hover:text-gray-900'
@@ -218,7 +230,7 @@ export default function Dashboard() {
                 <button
                   type="button"
                   onClick={() => setMetricsTab('kanban')}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1.5 px-3 h-10 sm:h-auto sm:py-1 rounded-lg font-semibold whitespace-nowrap transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     metricsTab === 'kanban'
                       ? 'bg-white text-blue-700 shadow-xs'
                       : 'text-gray-500 hover:text-gray-900'
@@ -232,7 +244,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={toggleCharts}
-                className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+                className="p-2.5 sm:p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 title={showCharts ? 'Recolher métricas' : 'Expandir métricas'}
                 aria-label={showCharts ? 'Recolher métricas' : 'Expandir métricas'}
               >
@@ -256,7 +268,7 @@ export default function Dashboard() {
                   }}
                 />
               ) : (
-                <section aria-label="Gráficos de desempenho" className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <section aria-label="Gráficos de desempenho" className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
                   <TaskStatusChart data={stats?.task_stats} />
                   <StudentRankingChart data={stats?.student_ranking} />
                 </section>
@@ -265,8 +277,8 @@ export default function Dashboard() {
           )}
         </section>
 
-        <section aria-label="Orientações ativas" className="space-y-4" data-tour="advisor-guidances">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <section id="secao-orientacoes" aria-label="Orientações ativas" className="space-y-4 scroll-mt-20 lg:scroll-mt-6" data-tour="advisor-guidances">
+          <div className="flex flex-col gap-3">
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-lg sm:text-xl font-bold text-gray-900">
@@ -276,7 +288,7 @@ export default function Dashboard() {
                   {guidances.length}
                 </span>
               </div>
-              <p className="text-xs text-gray-400 mt-0.5">
+              <p className="text-xs text-gray-500 mt-0.5">
                 Acompanhe o progresso das tarefas e reuniões de cada estudante
               </p>
             </div>
@@ -330,7 +342,7 @@ export default function Dashboard() {
               onNavigateGuidance={(id) => navigate(`/guidance/${id}`)}
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
               {filteredAndSortedGuidances.map((guidance) => (
                 <GuidanceCard
                   key={guidance.id}

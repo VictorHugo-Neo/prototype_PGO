@@ -33,11 +33,11 @@ export function AdvisorPracticalMetrics({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5" aria-label="Painel de usabilidade prática do orientador">
-      <div className="bg-white p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+      <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs flex flex-col justify-between min-w-0">
         <div>
-          <div className="flex items-center justify-between pb-3 mb-2">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-blue-50/80 text-blue-600 flex items-center justify-center">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pb-3 mb-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 shrink-0 rounded-xl bg-blue-50/80 text-blue-600 flex items-center justify-center">
                 <Calendar size={16} aria-hidden="true" />
               </div>
               <div>
@@ -86,28 +86,37 @@ export function AdvisorPracticalMetrics({
                   <div
                     key={guidance.id}
                     onClick={() => navigate(`/guidance/${guidance.id}`)}
-                    className="p-2.5 rounded-xl bg-gray-50/50 hover:bg-blue-50/40 transition-all cursor-pointer group flex items-center justify-between gap-3"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        navigate(`/guidance/${guidance.id}`);
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Abrir quadro de ${guidance.student.name}`}
+                    className="p-2.5 sm:p-2.5 min-h-14 rounded-xl bg-gray-50/50 hover:bg-blue-50/40 active:bg-blue-50/60 transition-all cursor-pointer group flex items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
                       <div className="w-8 h-8 rounded-full bg-blue-100/70 text-blue-700 text-xs font-bold flex items-center justify-center shrink-0">
                         {guidance.student.name.substring(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <h4 className="text-xs font-bold text-gray-800 truncate group-hover:text-blue-600 transition-colors">
-                            {guidance.student.name}
-                          </h4>
+                        <h4 className="text-[13px] sm:text-xs font-bold text-gray-800 truncate group-hover:text-blue-600 transition-colors">
+                          {guidance.student.name}
+                        </h4>
+                        <div className="flex items-center gap-2 mt-1 min-w-0">
                           <span className={`text-[10px] px-2 py-0.5 rounded-md ${badgeClass} shrink-0`}>
                             {badgeText}
                           </span>
+                          <p className="text-[11px] text-gray-400 truncate" title={guidance.theme}>
+                            {guidance.theme}
+                          </p>
                         </div>
-                        <p className="text-[11px] text-gray-400 truncate mt-0.5" title={guidance.theme}>
-                          {guidance.theme}
-                        </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                       <div className="text-right">
                         <div className="text-[11px] font-semibold text-gray-700">
                           {date.toLocaleDateString('pt-BR')}
@@ -116,7 +125,7 @@ export function AdvisorPracticalMetrics({
                           {progress}% concluído
                         </div>
                       </div>
-                      <ArrowRight size={14} className="text-gray-300 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all" />
+                      <ArrowRight size={14} aria-hidden="true" className="text-gray-300 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all" />
                     </div>
                   </div>
                 );
@@ -131,16 +140,16 @@ export function AdvisorPracticalMetrics({
               <Clock size={12} />
               {withoutDefenseDate.length} aluno(s) com banca a definir
             </span>
-            <span className="text-gray-400">Clique para ver o Kanban</span>
+            <span className="hidden sm:inline text-gray-400">Clique para ver o Kanban</span>
           </div>
         )}
       </div>
 
-      <div className="bg-white p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+      <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs flex flex-col justify-between min-w-0">
         <div>
-          <div className="flex items-center justify-between pb-3 mb-2">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-amber-50/80 text-amber-600 flex items-center justify-center">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pb-3 mb-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 shrink-0 rounded-xl bg-amber-50/80 text-amber-600 flex items-center justify-center">
                 <AlertTriangle size={16} aria-hidden="true" />
               </div>
               <div>
@@ -196,7 +205,7 @@ export function AdvisorPracticalMetrics({
               )}
             </div>
 
-            <div className="flex justify-between items-center text-[10px] text-gray-500 pt-0.5">
+            <div className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 text-[10px] text-gray-500 pt-0.5">
               <span className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
                 Reta Final ({cohortStages.finalPhase})
@@ -224,7 +233,7 @@ export function AdvisorPracticalMetrics({
               {studentsNeedingAttention.slice(0, 3).map(({ guidance, reasons, severity }) => (
                 <div
                   key={guidance.id}
-                  className={`p-2.5 rounded-xl transition-all flex items-center justify-between gap-2 ${
+                  className={`p-2.5 pr-1.5 rounded-xl transition-all flex items-center justify-between gap-2 ${
                     severity === 'high'
                       ? 'bg-amber-50/50'
                       : 'bg-gray-50/70'
@@ -245,16 +254,16 @@ export function AdvisorPracticalMetrics({
                     <button
                       type="button"
                       onClick={() => onNotifyStudent(guidance.student.id)}
-                      className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-100/70 rounded-lg transition-colors cursor-pointer"
+                      className="p-2.5 sm:p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-100/70 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                       title={`Enviar notificação para ${guidance.student.name}`}
                       aria-label={`Notificar ${guidance.student.name}`}
                     >
-                      <BellRing size={13} />
+                      <BellRing size={15} />
                     </button>
                     <button
                       type="button"
                       onClick={() => navigate(`/guidance/${guidance.id}`)}
-                      className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:underline px-1.5 py-1 transition-colors cursor-pointer"
+                      className="text-xs sm:text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:bg-blue-100/70 rounded-lg px-2.5 py-2.5 sm:px-1.5 sm:py-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                     >
                       Kanban &rarr;
                     </button>
