@@ -9,11 +9,6 @@ interface SectionHeaderProps {
   actions?: ReactNode;
 }
 
-/**
- * Cabeçalho que marca o início de cada seção do dashboard:
- * barra de destaque lateral + ícone + título, para o usuário
- * perceber claramente quando muda de área.
- */
 export function SectionHeader({ icon: Icon, title, description, badge, actions }: SectionHeaderProps) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">

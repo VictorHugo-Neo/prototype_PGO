@@ -6,7 +6,6 @@ import type { TourDefinition, TourStep } from '../types';
 interface GuidedTourProps {
   tour: TourDefinition;
   isOpen: boolean;
-  /** Na primeira vez o guia é obrigatório: sem botão de fechar/pular e sem ESC. */
   mandatory: boolean;
   onFinish: () => void;
   onClose: () => void;
@@ -26,7 +25,6 @@ const TOOLTIP_GAP = 14;
 function findTarget(step: TourStep): HTMLElement | null {
   if (!step.target) return null;
   const elements = document.querySelectorAll<HTMLElement>(`[data-tour="${step.target}"]`);
-  // Usa o primeiro elemento realmente visível (ignora os ocultos por breakpoint).
   for (const el of Array.from(elements)) {
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) return el;
@@ -41,7 +39,6 @@ export function GuidedTour({ tour, isOpen, mandatory, onFinish, onClose }: Guide
   const tooltipRef = useRef<HTMLDivElement>(null);
   const primaryButtonRef = useRef<HTMLButtonElement>(null);
 
-  // Mantém apenas os passos cujo elemento existe na tela neste momento.
   const steps = useMemo(() => {
     if (!isOpen) return [];
     return tour.steps.filter((s) => !s.target || findTarget(s) !== null);
@@ -65,7 +62,6 @@ export function GuidedTour({ tour, isOpen, mandatory, onFinish, onClose }: Guide
     setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
   }, [step]);
 
-  // Rola até o elemento destacado e mede sua posição.
   useLayoutEffect(() => {
     if (!isOpen || !step) return;
     const el = findTarget(step);
@@ -155,12 +151,10 @@ export function GuidedTour({ tour, isOpen, mandatory, onFinish, onClose }: Guide
       aria-describedby="guided-tour-content"
       data-testid="guided-tour"
     >
-      {/* Camada que bloqueia cliques fora do guia */}
       <div className="absolute inset-0" />
 
       {highlight ? (
         <>
-          {/* Recorte: escurece tudo, exceto a área ensinada */}
           <div
             className="absolute rounded-xl pointer-events-none transition-all duration-300 ease-out"
             style={{
@@ -168,7 +162,6 @@ export function GuidedTour({ tour, isOpen, mandatory, onFinish, onClose }: Guide
               boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.65)',
             }}
           />
-          {/* Borda de destaque pulsante */}
           <div
             data-testid="guided-tour-highlight"
             className="absolute rounded-xl pointer-events-none ring-4 ring-blue-500 transition-all duration-300 ease-out"

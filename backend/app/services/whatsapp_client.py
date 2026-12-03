@@ -116,7 +116,6 @@ def send_evolution_api_direct(phone: str, message: str) -> Dict[str, Any]:
 
 
 def is_whatsapp_service_online() -> bool:
-    # 1. Tentar microserviço notifier
     service_url = getattr(settings, "WHATSAPP_SERVICE_URL", "").rstrip("/")
     if service_url:
         try:
@@ -127,7 +126,6 @@ def is_whatsapp_service_online() -> bool:
         except Exception:
             pass
 
-    # 2. Tentar diretamente Evolution API
     api_url = getattr(settings, "WHATSAPP_API_URL", "").rstrip("/")
     if api_url:
         api_key = getattr(settings, "WHATSAPP_API_KEY", "")
@@ -197,7 +195,6 @@ def dispatch_whatsapp_notification(
         except Exception as exc:
             logger.error("Erro inesperado ao contactar microserviço WhatsApp: %s", exc)
 
-    # Fallback direto via Evolution API
     formatted_msg = format_deadline_message(
         task_title=task_title,
         student_name=student_name,
@@ -249,7 +246,6 @@ def dispatch_whatsapp_custom_message(
         except Exception as exc:
             logger.error("Erro inesperado ao contactar microserviço WhatsApp: %s", exc)
 
-    # Fallback direto via Evolution API
     formatted_msg = format_custom_message(
         advisor_name=advisor_name,
         student_name=student_name,

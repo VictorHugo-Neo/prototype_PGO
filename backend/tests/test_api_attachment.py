@@ -22,7 +22,6 @@ def _real_db():
 
 @pytest.fixture(autouse=True)
 def _isolate_overrides():
-    # Outros módulos de teste trocam o get_db globalmente; aqui usamos o mesmo banco do SessionLocal.
     previous = dict(app.dependency_overrides)
     app.dependency_overrides[get_db] = _real_db
     yield
@@ -55,7 +54,6 @@ def _setup_guidance_with_task():
     db.refresh(task)
     for obj in (advisor, student, outsider):
         db.refresh(obj)
-    # Desanexa os objetos já carregados para usá-los depois que a sessão fechar
     db.expunge_all()
     db.close()
     return advisor, student, outsider, task
@@ -122,7 +120,6 @@ def test_outsider_cannot_upload_attachment():
 
     resp = _upload(task.id)
     assert resp.status_code == 403
-    # Nenhum arquivo deve ter sido gravado no disco
     assert set(os.listdir("static/uploads")) == files_before
 
 

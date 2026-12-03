@@ -81,7 +81,6 @@ def test_complete_tour_is_saved_on_user():
     assert resp.status_code == 200
     assert resp.json()["completed_tours"] == ["student-guidance"]
 
-    # Idempotente: concluir de novo não duplica
     resp = client.post("/users/me/tours/student-guidance", headers=headers)
     assert resp.json()["completed_tours"] == ["student-guidance"]
 

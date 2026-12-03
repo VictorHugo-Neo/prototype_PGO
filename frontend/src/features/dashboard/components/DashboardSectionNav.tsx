@@ -10,10 +10,6 @@ interface DashboardSectionNavProps {
   sections: DashboardSection[];
 }
 
-/**
- * Navegação rápida entre as seções do dashboard em telas pequenas.
- * Fica fixa no topo e destaca a seção visível no momento.
- */
 export function DashboardSectionNav({ sections }: DashboardSectionNavProps) {
   const [activeId, setActiveId] = useState(sections[0]?.id);
 
@@ -30,7 +26,6 @@ export function DashboardSectionNav({ sections }: DashboardSectionNavProps) {
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
         if (visible[0]) setActiveId(visible[0].target.id);
       },
-      // Considera "ativa" a seção que ocupa a faixa logo abaixo da barra fixa.
       { rootMargin: '-72px 0px -55% 0px', threshold: 0 }
     );
     elements.forEach((el) => observer.observe(el));

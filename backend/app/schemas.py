@@ -35,7 +35,6 @@ class UserResponse(UserBase):
     def _tours_default(cls, value):
         return value or []
 
-# Guias de uso existentes no frontend
 TourId = Literal["advisor-dashboard", "advisor-guidance", "student-guidance", "profile"]
 
 class UserUpdate(BaseModel):

@@ -270,7 +270,6 @@ export const attachmentService = {
     await api.delete(`/attachments/${attachmentId}`);
   },
 
-  /** Baixa o anexo pela API autenticada (os arquivos não ficam mais públicos). */
   download: async (attachment: Attachment): Promise<void> => {
     const response = await api.get<Blob>(`/attachments/${attachment.id}/download`, {
       responseType: 'blob',

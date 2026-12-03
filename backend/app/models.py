@@ -24,7 +24,6 @@ class User(Base):
     type = Column(Enum(TypeUser), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     avatar_path = Column(String, nullable=True)
-    # Guias de uso (onboarding) que o usuário já concluiu, ex.: ["advisor-dashboard", "profile"]
     completed_tours = Column(JSON, nullable=True, default=list)
     
     guidelines_advisor = relationship("Guidance", 

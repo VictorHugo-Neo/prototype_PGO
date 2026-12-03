@@ -1,16 +1,10 @@
 import { userService } from '../../services/api';
 import type { TourId } from './types';
 
-/**
- * O registro de "guia já visto" fica salvo no backend (campo `completed_tours` do usuário),
- * então vale em qualquer navegador/dispositivo. O localStorage serve só de cópia local,
- * usada se a API estiver indisponível.
- */
 const LOCAL_PREFIX = 'pgo_tour_seen';
 
 let cache: { token: string | null; tours: Promise<Set<string>> } | null = null;
 
-/** Lê o id do usuário logado a partir do payload do JWT salvo no login. */
 export function getCurrentUserKey(): string {
   const token = localStorage.getItem('pgo_token');
   if (!token) return 'anon';
@@ -36,7 +30,6 @@ function loadCompletedTours(): Promise<Set<string>> {
       .catch(() => null)
       .then((serverTours) => {
         if (serverTours) return serverTours;
-        // API indisponível: usa a cópia local.
         const local = new Set<string>();
         const prefix = `${LOCAL_PREFIX}:${getCurrentUserKey()}:`;
         for (let i = 0; i < localStorage.length; i++) {
@@ -66,7 +59,6 @@ export async function markTourSeen(tourId: TourId): Promise<void> {
   }
 }
 
-/** Limpa o cache em memória (ex.: troca de usuário, testes). */
 export function clearTourCache(): void {
   cache = null;
 }

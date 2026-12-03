@@ -16,7 +16,6 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 def verify_task_access(task: models.Task, user: models.User) -> None:
-    """Só o aluno, o orientador ou o coorientador da orientação da tarefa têm acesso aos anexos."""
     guidance = task.guidance if task else None
     if not guidance or user.id not in (
         guidance.student_id, guidance.advisor_id, guidance.coadvisor_id

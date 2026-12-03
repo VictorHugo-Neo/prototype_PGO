@@ -2,12 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import type { TourId } from '../types';
 import { hasSeenTour, markTourSeen } from '../storage';
 
-/**
- * Controla a exibição de um guia.
- * - Abre automaticamente (e de forma obrigatória) na primeira vez que o usuário usa a tela,
- *   conforme o registro salvo no backend.
- * - Depois pode ser reaberto a qualquer momento via `openTour`.
- */
 export function useTour(tourId: TourId | null, ready: boolean) {
   const [isOpen, setIsOpen] = useState(false);
   const [mandatory, setMandatory] = useState(false);
@@ -19,7 +13,6 @@ export function useTour(tourId: TourId | null, ready: boolean) {
 
     hasSeenTour(tourId).then((seen) => {
       if (cancelled || seen) return;
-      // Espera o layout estabilizar antes de medir os elementos.
       timeout = window.setTimeout(() => {
         setMandatory(true);
         setIsOpen(true);

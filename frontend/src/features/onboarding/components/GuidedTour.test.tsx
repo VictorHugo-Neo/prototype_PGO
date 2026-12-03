@@ -69,7 +69,6 @@ describe('GuidedTour / useTour', () => {
     localStorage.setItem('pgo_token', fakeToken(7));
     vi.useFakeTimers();
     Element.prototype.scrollIntoView = vi.fn();
-    // jsdom não calcula layout: simula um elemento visível
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       top: 100, left: 100, width: 200, height: 40, bottom: 140, right: 300, x: 100, y: 100, toJSON: () => ({}),
     } as DOMRect);

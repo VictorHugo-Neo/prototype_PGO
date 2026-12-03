@@ -154,7 +154,6 @@ origins = [
     "http://127.0.0.1:5173",
     "https://prototype-pgo.vercel.app",
 ]
-# Origens extras de produção, separadas por vírgula (ex.: CORS_ORIGINS=https://pgo.tearweb.com).
 origins += [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 
 app.add_middleware(
@@ -176,9 +175,6 @@ app.include_router(notification.router)
 app.include_router(meeting.router)
 app.include_router(report.router)
 class PublicStaticFiles(StaticFiles):
-    """Serve apenas arquivos públicos (ex.: avatares). Anexos de tarefas ficam
-    protegidos e só podem ser baixados por GET /attachments/{id}/download."""
-
     def __init__(self, *args, private_dirs: tuple[str, ...] = ("uploads",), **kwargs):
         super().__init__(*args, **kwargs)
         self._private_dirs = [
@@ -186,7 +182,6 @@ class PublicStaticFiles(StaticFiles):
         ]
 
     async def get_response(self, path: str, scope):
-        # Compara o caminho real no disco, para não ser contornado por "..", barras extras etc.
         resolved = os.path.realpath(os.path.join(str(self.directory), path))
         for private in self._private_dirs:
             if resolved == private or resolved.startswith(private + os.sep):

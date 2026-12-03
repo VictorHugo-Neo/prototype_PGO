@@ -14,8 +14,6 @@ vi.mock('react-router-dom', async () => {
 });
 
 describe('AdvisorPracticalMetrics - Academic Usability for Advisors', () => {
-  // As métricas dependem da data atual (dias até a banca). Fixar "hoje" evita
-  // que os testes mudem de resultado conforme o calendário avança.
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-01T12:00:00'));
