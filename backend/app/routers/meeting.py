@@ -19,6 +19,16 @@ def verify_guidance_access(guidance: models.Guidance, user_id: int):
         )
 
 
+def is_supervisor(guidance: models.Guidance, user_id: int) -> bool:
+    return user_id in (guidance.advisor_id, guidance.coadvisor_id)
+
+
+def ensure_can_manage(meeting: models.Meeting, guidance: models.Guidance, user_id: int) -> None:
+    """Editar ou excluir: orientador, coorientador ou quem criou a reunião."""
+    if not is_supervisor(guidance, user_id) and meeting.creator_id != user_id:
+        raise HTTPException(status_code=403, detail="Você só pode alterar reuniões que você solicitou.")
+
+
 def format_meeting_response(
     meeting: models.Meeting,
     guidance: models.Guidance | None = None,
@@ -93,8 +103,14 @@ def update_meeting(
         raise HTTPException(status_code=404, detail="Reunião não encontrada")
     guidance = db.query(models.Guidance).filter(models.Guidance.id == meeting.guidance_id).first()
     verify_guidance_access(guidance, current_user.id)
+    ensure_can_manage(meeting, guidance, current_user.id)
 
     update_data = meeting_update.model_dump(exclude_unset=True)
+    if "status" in update_data and not is_supervisor(guidance, current_user.id):
+        raise HTTPException(status_code=403, detail="Só o orientador confirma ou recusa reuniões.")
+    if not is_supervisor(guidance, current_user.id) and ("date" in update_data or "topic" in update_data):
+        # O aluno remarcou: o orientador precisa confirmar de novo.
+        update_data["status"] = "pending"
     updated = crud.update_meeting(db, meeting_id, update_data)
     return format_meeting_response(updated, guidance)
 
@@ -111,6 +127,8 @@ def update_meeting_status(
         raise HTTPException(status_code=404, detail="Reunião não encontrada")
     guidance = db.query(models.Guidance).filter(models.Guidance.id == meeting.guidance_id).first()
     verify_guidance_access(guidance, current_user.id)
+    if not is_supervisor(guidance, current_user.id):
+        raise HTTPException(status_code=403, detail="Só o orientador confirma ou recusa reuniões.")
 
     updated = crud.update_meeting_status(db, meeting_id, status_update.status)
     return format_meeting_response(updated, guidance)
@@ -127,6 +145,7 @@ def delete_meeting(
         raise HTTPException(status_code=404, detail="Reunião não encontrada")
     guidance = db.query(models.Guidance).filter(models.Guidance.id == meeting.guidance_id).first()
     verify_guidance_access(guidance, current_user.id)
+    ensure_can_manage(meeting, guidance, current_user.id)
 
     crud.delete_meeting(db, meeting_id)
     return None

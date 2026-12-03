@@ -280,13 +280,15 @@ class MeetingCreate(BaseModel):
     topic: str
     guidance_id: int
 
+MeetingStatus = Literal["pending", "confirmed", "rejected"]
+
 class MeetingUpdateStatus(BaseModel):
-    status: str 
+    status: MeetingStatus
 
 class MeetingUpdate(BaseModel):
     date: Optional[datetime] = None
     topic: Optional[str] = None
-    status: Optional[str] = None
+    status: Optional[MeetingStatus] = None
 
 class MeetingResponse(BaseModel):
     id: int
