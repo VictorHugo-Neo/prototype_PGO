@@ -65,18 +65,18 @@ describe('Dashboard Integration with Kanban - Usability & Architecture', () => {
   it('renders KpiCards with complete Kanban-aligned workload metrics', () => {
     render(<KpiCards stats={sampleStats} />);
 
-    expect(screen.getByText('Total de Alunos')).toBeInTheDocument();
+    expect(screen.getByText('Total de alunos')).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
 
-    expect(screen.getByText('Tarefas Concluídas')).toBeInTheDocument();
+    expect(screen.getByText('Tarefas concluídas')).toBeInTheDocument();
     expect(screen.getByText('9')).toBeInTheDocument();
-    expect(screen.getByText('/ 15 total')).toBeInTheDocument();
+    expect(screen.getByText('de 15')).toBeInTheDocument();
     expect(screen.getByText('60%')).toBeInTheDocument();
 
-    expect(screen.getByText('Em Andamento (WIP)')).toBeInTheDocument();
+    expect(screen.getByText('Em andamento')).toBeInTheDocument();
     expect(screen.getByText('4')).toBeInTheDocument();
 
-    expect(screen.getByText('Reuniões Pendentes')).toBeInTheDocument();
+    expect(screen.getByText('Reuniões pendentes')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.getByText(/Aguardando resposta/i)).toBeInTheDocument();
   });

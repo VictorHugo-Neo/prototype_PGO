@@ -1,9 +1,13 @@
-import { Users, Calendar, CheckSquare, PlayCircle, AlertCircle } from 'lucide-react';
 import type { DashboardStats } from '../../../types';
 
 interface KpiCardsProps {
   stats: DashboardStats | null;
 }
+
+const CARD = 'bg-white border border-slate-200 p-3.5 sm:p-4 rounded-xl flex flex-col';
+const LABEL = 'text-xs sm:text-sm text-slate-500';
+const VALUE = 'mt-1 text-2xl font-semibold text-slate-900 tabular-nums';
+const HINT = 'mt-auto pt-1 text-xs text-slate-500';
 
 export function KpiCards({ stats }: KpiCardsProps) {
   const completedTasksCount =
@@ -27,83 +31,40 @@ export function KpiCards({ stats }: KpiCardsProps) {
   const pendingMeetings = stats?.pending_meetings || 0;
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
-        <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
-          <p className="text-[11px] sm:text-xs text-gray-500 font-semibold tracking-wide uppercase leading-snug">Total de Alunos</p>
-          <div className="hidden sm:flex w-8 h-8 rounded-lg shrink-0 bg-blue-50/80 text-blue-600 items-center justify-center">
-            <Users size={16} aria-hidden="true" />
-          </div>
-        </div>
-        <div>
-          <h3 className="text-2xl font-extrabold text-gray-900 tracking-tight">{stats?.total_students || 0}</h3>
-          <p className="text-[11px] text-gray-400 mt-1">Orientações ativas</p>
-        </div>
+    <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className={CARD}>
+        <dt className={LABEL}>Total de alunos</dt>
+        <dd className={VALUE}>{stats?.total_students || 0}</dd>
+        <dd className={HINT}>Orientações ativas</dd>
       </div>
 
-      <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
-        <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
-          <p className="text-[11px] sm:text-xs text-gray-500 font-semibold tracking-wide uppercase leading-snug">Tarefas Concluídas</p>
-          <div className="hidden sm:flex w-8 h-8 rounded-lg shrink-0 bg-emerald-50/80 text-emerald-600 items-center justify-center">
-            <CheckSquare size={16} aria-hidden="true" />
-          </div>
-        </div>
-        <div>
-          <div className="flex items-baseline justify-between">
-            <div className="flex items-baseline gap-1.5">
-              <h3 className="text-2xl font-extrabold text-gray-900 tracking-tight">{completedTasksCount}</h3>
-              <span className="text-[11px] sm:text-xs text-gray-400 font-medium">/ {totalTasksCount} total</span>
-            </div>
-            <span className="text-xs font-bold text-emerald-600">{overallProgress}%</span>
-          </div>
-          <div className="w-full bg-gray-100 rounded-full h-1.5 mt-2.5 overflow-hidden">
-            <div
-              className="bg-emerald-500 h-1.5 rounded-full transition-all duration-500"
-              style={{ width: `${overallProgress}%` }}
-              aria-hidden="true"
-            />
-          </div>
-          <div className="flex justify-between items-center text-[11px] text-gray-400 mt-1.5">
-            <span>Progresso Geral</span>
-          </div>
-        </div>
+      <div className={CARD}>
+        <dt className={LABEL}>Tarefas concluídas</dt>
+        <dd className="mt-1 flex items-baseline justify-between gap-2">
+          <span className="flex items-baseline gap-1.5">
+            <span className="text-2xl font-semibold text-slate-900 tabular-nums">{completedTasksCount}</span>
+            <span className="text-xs text-slate-500 tabular-nums">de {totalTasksCount}</span>
+          </span>
+          <span className="text-xs font-semibold text-slate-700 tabular-nums">{overallProgress}%</span>
+        </dd>
+        <dd className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+          <div className="h-full rounded-full bg-blue-600 transition-[width] duration-500" style={{ width: `${overallProgress}%` }} />
+        </dd>
       </div>
 
-      <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
-        <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
-          <p className="text-[11px] sm:text-xs text-gray-500 font-semibold tracking-wide uppercase leading-snug">Em Andamento (WIP)</p>
-          <div className="hidden sm:flex w-8 h-8 rounded-lg shrink-0 bg-indigo-50/80 text-indigo-600 items-center justify-center">
-            <PlayCircle size={16} aria-hidden="true" />
-          </div>
-        </div>
-        <div>
-          <h3 className="text-2xl font-extrabold text-gray-900 tracking-tight">{inProgressTasksCount}</h3>
-          <p className="text-[11px] text-gray-400 mt-1">Tarefas em execução</p>
-        </div>
+      <div className={CARD}>
+        <dt className={LABEL}>Em andamento</dt>
+        <dd className={VALUE}>{inProgressTasksCount}</dd>
+        <dd className={HINT}>Tarefas em execução</dd>
       </div>
 
-      <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between">
-        <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
-          <p className="text-[11px] sm:text-xs text-gray-500 font-semibold tracking-wide uppercase leading-snug">Reuniões Pendentes</p>
-          <div
-            className={`hidden sm:flex w-8 h-8 rounded-lg shrink-0 items-center justify-center ${
-              pendingMeetings > 0 ? 'bg-amber-50 text-amber-600' : 'bg-gray-50 text-gray-400'
-            }`}
-          >
-            <Calendar size={16} aria-hidden="true" />
-          </div>
-        </div>
-        <div>
-          <h3 className="text-2xl font-extrabold text-gray-900 tracking-tight">{pendingMeetings}</h3>
-          {pendingMeetings > 0 ? (
-            <p className="text-[11px] text-amber-600 font-semibold flex items-center gap-1 mt-1">
-              <AlertCircle size={12} aria-hidden="true" /> Aguardando resposta
-            </p>
-          ) : (
-            <p className="text-[11px] text-gray-400 mt-1">Tudo em dia</p>
-          )}
-        </div>
+      <div className={CARD}>
+        <dt className={LABEL}>Reuniões pendentes</dt>
+        <dd className={VALUE}>{pendingMeetings}</dd>
+        <dd className={pendingMeetings > 0 ? `${HINT} font-medium text-amber-700` : HINT}>
+          {pendingMeetings > 0 ? 'Aguardando resposta' : 'Tudo em dia'}
+        </dd>
       </div>
-    </div>
+    </dl>
   );
 }

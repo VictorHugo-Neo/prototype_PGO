@@ -25,7 +25,7 @@ import { KanbanListView } from './KanbanListView';
 import { AddColumnForm } from './AddColumnForm';
 import { EditColumnModal } from './EditColumnModal';
 import { DeleteColumnModal } from './DeleteColumnModal';
-import { GuidanceSectionTitle } from './GuidanceSectionTitle';
+import { SectionCard } from '../../../components/SectionCard';
 import { useHorizontalScroll } from '../hooks/useHorizontalScroll';
 import { useKanbanPreferences, type KanbanView } from '../hooks/useKanbanPreferences';
 import { getTaskOrigin } from '../utils/taskMeta';
@@ -165,11 +165,11 @@ export function KanbanBoard({
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
-      <section aria-label="Quadro de tarefas" className="flex-1 flex flex-col min-w-0 pt-8 sm:pt-10">
-        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6">
-          <GuidanceSectionTitle
-            icon={Columns3}
-            title="Quadro de Tarefas"
+      <div className="flex-1 w-full max-w-7xl mx-auto min-w-0 px-4 pt-6 pb-8 sm:px-6 sm:pt-8">
+      <SectionCard
+        ariaLabel="Quadro de tarefas"
+        bodyClassName="min-w-0"
+        title="Quadro de Tarefas"
             description={isBoard ? 'Arraste as tarefas entre as etapas para atualizar o andamento' : 'Tarefas agrupadas por etapa · arraste para mudar de etapa'}
             actions={
               (canCreateColumn || onOpenCreateTask) && (
@@ -196,9 +196,9 @@ export function KanbanBoard({
                 </div>
               )
             }
-          />
-
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+      >
+        <div className="px-4 pt-4 sm:px-5">
+          <div className="flex flex-wrap items-center gap-2">
             <div role="group" aria-label="Modo de visualização" className="flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs">
               {VIEW_OPTIONS.map(({ value, label, icon: Icon }) => (
                 <button
@@ -325,7 +325,7 @@ export function KanbanBoard({
         </p>
 
         {!isBoard && (
-          <div className="max-w-7xl w-full mx-auto mt-4 px-4 pb-8 sm:px-6">
+          <div className="mt-4 px-4 pb-5 sm:px-5">
             <KanbanListView
               columns={displayColumns}
               tasksByColumn={tasksByColumn}
@@ -382,7 +382,7 @@ export function KanbanBoard({
               </nav>
             )}
 
-            <div className={`max-w-7xl w-full mx-auto mt-3 items-center justify-between gap-3 px-4 sm:flex sm:px-6 ${hasOverflow ? 'hidden' : 'flex'}`}>
+            <div className={`mt-3 items-center justify-between gap-3 px-4 sm:flex sm:px-5 ${hasOverflow ? 'hidden' : 'flex'}`}>
               <p className="text-xs text-slate-500">
                 {hasOverflow ? (
                   <>
@@ -425,13 +425,13 @@ export function KanbanBoard({
             <div className="relative mt-2">
               <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-slate-50 to-transparent transition-opacity duration-200 sm:w-16 ${
+                className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-white to-transparent transition-opacity duration-200 sm:w-16 ${
                   canScrollLeft ? 'opacity-100' : 'opacity-0'
                 }`}
               />
               <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-slate-50 to-transparent transition-opacity duration-200 sm:w-16 ${
+                className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-white to-transparent transition-opacity duration-200 sm:w-16 ${
                   canScrollRight ? 'opacity-100' : 'opacity-0'
                 }`}
               />
@@ -470,7 +470,7 @@ export function KanbanBoard({
               >
                 <div
                   ref={trackRef}
-                  className="flex w-max min-w-full items-stretch gap-3 px-4 sm:gap-4 sm:px-6 lg:px-[max(1.5rem,calc((100%-80rem)/2+1.5rem))]"
+                  className="flex w-max min-w-full items-stretch gap-3 px-4 sm:gap-4 sm:px-5"
                   data-tour="kanban-board"
                 >
                   {displayColumns.map((col, index) => (
@@ -516,7 +516,7 @@ export function KanbanBoard({
             </div>
 
             {hasOverflow && (
-              <nav aria-label="Ir para etapa" className="hidden flex-wrap items-center justify-center gap-0.5 px-4 pb-8 sm:flex">
+              <nav aria-label="Ir para etapa" className="hidden flex-wrap items-center justify-center gap-0.5 px-4 pb-4 sm:flex">
                 {displayColumns.map((col, index) => (
                   <button
                     key={col.id || col.slug}
@@ -536,10 +536,11 @@ export function KanbanBoard({
                 ))}
               </nav>
             )}
-            <div className={`pb-6 ${hasOverflow ? 'sm:hidden' : 'sm:pb-8'}`} />
+            <div className={`pb-4 ${hasOverflow ? 'sm:hidden' : ''}`} />
           </>
         )}
-      </section>
+      </SectionCard>
+      </div>
 
       {onUpdateColumn && (
         <EditColumnModal

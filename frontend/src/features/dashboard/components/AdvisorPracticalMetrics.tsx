@@ -1,8 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import {
-  Calendar,
   Clock,
-  AlertTriangle,
   CheckCircle2,
   BellRing,
   ArrowRight,
@@ -33,13 +31,10 @@ export function AdvisorPracticalMetrics({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5" aria-label="Painel de usabilidade prática do orientador">
-      <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-2xl shadow-xs flex flex-col justify-between min-w-0">
+      <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-xl flex flex-col justify-between min-w-0">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pb-3 mb-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 shrink-0 rounded-xl bg-blue-50/80 text-blue-600 flex items-center justify-center">
-                <Calendar size={16} aria-hidden="true" />
-              </div>
               <div>
                 <h3 className="text-sm font-bold text-gray-900">Próximas Bancas de Defesa</h3>
                 <p className="text-[11px] text-gray-400">Contagem regressiva e prontidão dos orientandos</p>
@@ -145,15 +140,12 @@ export function AdvisorPracticalMetrics({
         )}
       </div>
 
-      <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-2xl shadow-xs flex flex-col justify-between min-w-0">
+      <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-xl flex flex-col justify-between min-w-0">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pb-3 mb-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 shrink-0 rounded-xl bg-amber-50/80 text-amber-600 flex items-center justify-center">
-                <AlertTriangle size={16} aria-hidden="true" />
-              </div>
               <div>
-                <h3 className="text-sm font-bold text-gray-900">Atenção & Prontidão da Turma</h3>
+                <h3 className="text-sm font-bold text-gray-900">Atenção e Prontidão da Turma</h3>
                 <p className="text-[11px] text-gray-400">Acompanhamento preventivo de riscos e pendências</p>
               </div>
             </div>

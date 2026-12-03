@@ -39,7 +39,7 @@ export function StudentRankingChart({ data = [] }: StudentRankingChartProps) {
   };
 
   return (
-    <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-xs flex flex-col justify-between min-w-0 transition-all duration-200 hover:shadow-sm">
+    <div className="bg-white border border-slate-200 p-5 rounded-xl flex flex-col justify-between min-w-0">
       <div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-1">
           <div>

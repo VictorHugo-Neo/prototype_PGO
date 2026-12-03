@@ -16,7 +16,7 @@ export function GuidanceCompactList({
   onNavigateGuidance,
 }: GuidanceCompactListProps) {
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
       <div className="md:overflow-x-auto">
         <table className="w-full text-left border-collapse block md:table">
           <thead>

@@ -1,11 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Trash2, UserCircle, ShieldCheck } from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 import { userService, guidanceService, authService } from '../services/api';
 import type { User, StudentGuidance } from '../types';
 import type { ProfileFormData, ProfileStatusMessage } from '../features/profile/types';
 import { LoadingSpinner } from '../components/LoadingSpinner';
-import { SectionHeader } from '../components/SectionHeader';
+import { SectionCard } from '../components/SectionCard';
 import { ProfileHeader } from '../features/profile/components/ProfileHeader';
 import { ProfileAvatarSection } from '../features/profile/components/ProfileAvatarSection';
 import { ProfileAcademicCard } from '../features/profile/components/ProfileAcademicCard';
@@ -152,8 +152,12 @@ export default function Profile() {
           </div>
         )}
 
-        <section aria-label="Sua conta" className="space-y-3 sm:space-y-4">
-          <SectionHeader icon={UserCircle} title="Sua Conta" description="Foto de perfil e vínculo acadêmico" />
+        <SectionCard
+          variant="plain"
+          title="Sua Conta"
+          description="Foto de perfil e vínculo acadêmico"
+          bodyClassName="space-y-3 sm:space-y-4"
+        >
 
           <div data-tour="profile-avatar">
             <ProfileAvatarSection
@@ -168,14 +172,14 @@ export default function Profile() {
           <div data-tour="profile-academic">
             <ProfileAcademicCard isStudent={user.type === 'student'} guidance={guidance} />
           </div>
-        </section>
+        </SectionCard>
 
-        <section aria-label="Dados e segurança" className="space-y-3 sm:space-y-4">
-          <SectionHeader
-            icon={ShieldCheck}
-            title="Dados e Segurança"
-            description="Informações pessoais, senha e exclusão da conta"
-          />
+        <SectionCard
+          variant="plain"
+          title="Dados e Segurança"
+          description="Informações pessoais, senha e exclusão da conta"
+          bodyClassName="space-y-3 sm:space-y-4"
+        >
 
           <div data-tour="profile-personal">
             <ProfilePersonalForm
@@ -191,7 +195,7 @@ export default function Profile() {
 
           <div data-tour="profile-danger" className="p-5 bg-white rounded-2xl border border-red-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xs font-bold text-red-600">Zona de Perigo</h2>
+              <h3 className="text-xs font-bold text-red-600">Zona de Perigo</h3>
               <p className="text-[11px] text-gray-500 mt-0.5">
                 Excluir definitivamente sua conta e dados do sistema.
               </p>
@@ -205,7 +209,7 @@ export default function Profile() {
               <span>Excluir Conta</span>
             </button>
           </div>
-        </section>
+        </SectionCard>
 
         <ProfileDeleteModal
           isOpen={isDeleteModalOpen}

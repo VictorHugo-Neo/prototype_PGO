@@ -121,7 +121,7 @@ describe('AdvisorPracticalMetrics - Academic Usability for Advisors', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Atenção & Prontidão da Turma')).toBeInTheDocument();
+    expect(screen.getByText('Atenção e Prontidão da Turma')).toBeInTheDocument();
     expect(screen.getByText(/reunião aguardando resposta/i)).toBeInTheDocument();
   });
 

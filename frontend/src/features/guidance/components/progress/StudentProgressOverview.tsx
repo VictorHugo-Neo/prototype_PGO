@@ -1,6 +1,5 @@
-import { TrendingUp } from 'lucide-react';
 import type { Task, KanbanColumn, Meeting } from '../../../../types';
-import { GuidanceSectionTitle } from '../GuidanceSectionTitle';
+import { SectionCard } from '../../../../components/SectionCard';
 import { useStudentProgressMetrics } from '../../hooks/useStudentProgressMetrics';
 import { StudentNextAction } from './StudentNextAction';
 import { StudentNextMeeting } from './StudentNextMeeting';
@@ -34,14 +33,15 @@ export function StudentProgressOverview({
   } = useStudentProgressMetrics(tasks, columns, meetings);
 
   return (
-    <section
-      data-testid="student-progress-overview"
-      data-tour="guidance-progress"
-      aria-label="Resumo do progresso da orientação"
-      className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 w-full space-y-3"
-    >
-      <GuidanceSectionTitle icon={TrendingUp} title="Progresso" description="Próxima ação, andamento das tarefas e próxima reunião" />
-      <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 w-full">
+      <SectionCard
+        title="Progresso"
+        description="Próxima ação, andamento das tarefas e próxima reunião"
+        ariaLabel="Resumo do progresso da orientação"
+        data-testid="student-progress-overview"
+        data-tour="guidance-progress"
+        bodyClassName="grid grid-cols-2 overflow-hidden rounded-b-xl lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
+      >
         <StudentNextAction
           nextTask={nextTask}
           columnTitle={nextTaskColumnTitle}
@@ -55,7 +55,7 @@ export function StudentProgressOverview({
           completionPercentage={completionPercentage}
         />
         <StudentNextMeeting meeting={upcomingMeeting} onOpenMeetings={onOpenMeetingsModal} />
-      </div>
-    </section>
+      </SectionCard>
+    </div>
   );
 }

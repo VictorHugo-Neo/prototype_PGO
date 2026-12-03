@@ -1,4 +1,4 @@
-import { User, LogOut, BellRing, Plus, Sparkles } from 'lucide-react';
+import { User, LogOut, BellRing, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { NotificationBell } from '../../notifications/components/NotificationBell';
 import { TourHelpButton } from '../../onboarding/components/TourHelpButton';
@@ -25,8 +25,7 @@ export function DashboardHeader({
           <h1 className="text-xl sm:text-3xl font-extrabold text-gray-900 tracking-tight text-balance">
             Dashboard de Orientação
           </h1>
-          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 shrink-0">
-            <Sparkles size={11} className="text-blue-500" />
+          <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md border border-slate-200 text-[11px] font-medium text-slate-600 shrink-0">
             Orientador
           </span>
         </div>

@@ -47,7 +47,7 @@ export function GuidanceCard({ guidance, summary, onNotify }: GuidanceCardProps)
       role="button"
       tabIndex={0}
       aria-label={`Quadro de orientação de ${guidance.student.name}`}
-      className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-sm transition-all duration-200 cursor-pointer group focus:outline-none focus:ring-2 focus:ring-blue-500 active:scale-[0.99] flex flex-col justify-between"
+      className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 hover:border-slate-300 hover:shadow-sm transition-all duration-200 cursor-pointer group focus:outline-none focus:ring-2 focus:ring-blue-500 active:scale-[0.99] flex flex-col justify-between"
     >
       <div>
         <div className="flex items-start gap-3 sm:gap-3.5 mb-3 sm:mb-3.5">

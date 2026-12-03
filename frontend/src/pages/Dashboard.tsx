@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, BarChart3, ChevronDown, LayoutGrid, Activity, Users } from 'lucide-react';
+import { Calendar, BarChart3, ChevronDown } from 'lucide-react';
 
 import type { StudentGuidance, DashboardStats } from '../types';
 import { guidanceService, statsService, authService } from '../services/api';
@@ -22,7 +22,7 @@ import { AdvisorPracticalMetrics } from '../features/dashboard/components/Adviso
 import { LinkStudentModal } from '../features/dashboard/components/LinkStudentModal';
 import { SendNotificationModal } from '../features/notifications/components/SendNotificationModal';
 import { DashboardSectionNav } from '../features/dashboard/components/DashboardSectionNav';
-import { SectionHeader } from '../components/SectionHeader';
+import { SectionCard } from '../components/SectionCard';
 import { GuidedTour } from '../features/onboarding/components/GuidedTour';
 import { useTour } from '../features/onboarding/hooks/useTour';
 import { TOURS } from '../features/onboarding/tours';
@@ -198,46 +198,49 @@ export default function Dashboard() {
 
         <DashboardSectionNav sections={sections} />
 
-        <section id="secao-resumo" aria-label="Indicadores chave" data-tour="advisor-kpis" className="space-y-3 sm:space-y-4 scroll-mt-20 lg:scroll-mt-6">
-          <SectionHeader icon={LayoutGrid} title="Resumo" description="Visão geral das suas orientações" />
+        <SectionCard
+          id="secao-resumo"
+          variant="plain"
+          title="Resumo"
+          description="Visão geral das suas orientações"
+          data-tour="advisor-kpis"
+        >
           <KpiCards stats={stats} />
-        </section>
+        </SectionCard>
 
-        <section id="secao-painel" aria-label="Painel de métricas e acompanhamento" className="space-y-3 sm:space-y-4 scroll-mt-20 lg:scroll-mt-6" data-tour="advisor-metrics">
-          <SectionHeader icon={Activity} title="Painel do Orientador" description="Prazos, alertas e andamento das tarefas" />
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 bg-white border border-slate-200 p-2 sm:px-4 sm:py-2.5 rounded-2xl shadow-xs">
-            <div className="hidden sm:flex items-center min-w-0">
-              <p className="text-[11px] text-gray-500 truncate">
-                {metricsTab === 'practical'
-                  ? 'Prazos de bancas, acompanhamento preventivo e reuniões pendentes'
-                  : 'Distribuição agregada das colunas do Kanban e ranking'}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-              <div className="flex-1 sm:flex-none grid grid-cols-2 bg-gray-100/90 p-0.5 rounded-xl text-sm sm:text-xs">
+        <SectionCard
+          id="secao-painel"
+          title="Painel do Orientador"
+          description={
+            metricsTab === 'practical'
+              ? 'Prazos de bancas, acompanhamento preventivo e reuniões pendentes'
+              : 'Distribuição agregada das colunas do Kanban e ranking'
+          }
+          data-tour="advisor-metrics"
+          bodyClassName={showCharts ? 'bg-slate-50 rounded-b-xl p-3 sm:p-4' : 'hidden'}
+          actions={
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <div className="flex-1 md:flex-none grid grid-cols-2 bg-slate-100 p-0.5 rounded-lg text-sm sm:text-xs">
                 <button
                   type="button"
                   onClick={() => setMetricsTab('practical')}
-                  className={`flex items-center justify-center gap-1.5 px-3 h-10 sm:h-auto sm:py-1 rounded-lg font-semibold whitespace-nowrap transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                    metricsTab === 'practical'
-                      ? 'bg-white text-blue-700 shadow-xs'
-                      : 'text-gray-500 hover:text-gray-900'
+                  aria-pressed={metricsTab === 'practical'}
+                  className={`flex items-center justify-center gap-1.5 px-3 h-10 sm:h-8 rounded-md font-medium whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    metricsTab === 'practical' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
-                  <Calendar size={13} />
-                  <span>Prazos & Atenção</span>
+                  <Calendar size={13} aria-hidden="true" />
+                  <span>Prazos e atenção</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setMetricsTab('kanban')}
-                  className={`flex items-center justify-center gap-1.5 px-3 h-10 sm:h-auto sm:py-1 rounded-lg font-semibold whitespace-nowrap transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                    metricsTab === 'kanban'
-                      ? 'bg-white text-blue-700 shadow-xs'
-                      : 'text-gray-500 hover:text-gray-900'
+                  aria-pressed={metricsTab === 'kanban'}
+                  className={`flex items-center justify-center gap-1.5 px-3 h-10 sm:h-8 rounded-md font-medium whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    metricsTab === 'kanban' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
-                  <BarChart3 size={13} />
+                  <BarChart3 size={13} aria-hidden="true" />
                   <span>Fluxo Kanban</span>
                 </button>
               </div>
@@ -245,18 +248,16 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={toggleCharts}
-                className="p-2.5 sm:p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                aria-expanded={showCharts}
+                className="p-2.5 sm:p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 title={showCharts ? 'Recolher métricas' : 'Expandir métricas'}
                 aria-label={showCharts ? 'Recolher métricas' : 'Expandir métricas'}
               >
-                <ChevronDown
-                  size={16}
-                  className={`transition-transform duration-200 ${showCharts ? 'rotate-180' : ''}`}
-                />
+                <ChevronDown size={16} className={`transition-transform duration-200 ${showCharts ? 'rotate-180' : ''}`} />
               </button>
             </div>
-          </div>
-
+          }
+        >
           {showCharts && (
             <div className="animate-fadeIn">
               {metricsTab === 'practical' ? (
@@ -276,35 +277,30 @@ export default function Dashboard() {
               )}
             </div>
           )}
-        </section>
+        </SectionCard>
 
-        <section id="secao-orientacoes" aria-label="Orientações ativas" className="space-y-3 sm:space-y-4 scroll-mt-20 lg:scroll-mt-6" data-tour="advisor-guidances">
-          <div className="flex flex-col gap-3 sm:gap-4">
-            <SectionHeader
-              icon={Users}
-              title="Suas Orientações"
-              description="Acompanhe o progresso das tarefas e reuniões de cada estudante"
-              badge={
-                <span className="text-xs font-semibold px-2.5 py-0.5 bg-blue-100 text-blue-700 rounded-full tabular-nums">
-                  {guidances.length}
-                </span>
-              }
+        <SectionCard
+          id="secao-orientacoes"
+          variant="plain"
+          title="Suas Orientações"
+          description="Acompanhe o progresso das tarefas e reuniões de cada estudante"
+          data-tour="advisor-guidances"
+          bodyClassName="space-y-4"
+          badge={<span className="text-sm font-medium text-slate-400 tabular-nums">{guidances.length}</span>}
+        >
+          {guidances.length > 0 && (
+            <GuidanceFilterBar
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              activeFilter={activeFilter}
+              onFilterChange={setActiveFilter}
+              counts={filterCounts}
+              sortBy={sortBy}
+              onSortByChange={setSortBy}
+              viewMode={viewMode}
+              onViewModeChange={handleViewModeChange}
             />
-
-            {guidances.length > 0 && (
-              <GuidanceFilterBar
-                searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
-                activeFilter={activeFilter}
-                onFilterChange={setActiveFilter}
-                counts={filterCounts}
-                sortBy={sortBy}
-                onSortByChange={setSortBy}
-                viewMode={viewMode}
-                onViewModeChange={handleViewModeChange}
-              />
-            )}
-          </div>
+          )}
 
           {guidances.length === 0 ? (
             <EmptyState
@@ -316,7 +312,7 @@ export default function Dashboard() {
               }}
             />
           ) : filteredAndSortedGuidances.length === 0 ? (
-            <div className="p-8 bg-white border border-slate-200 rounded-2xl text-center space-y-2 shadow-xs">
+            <div className="p-8 bg-white border border-slate-200 rounded-xl text-center space-y-2">
               <p className="text-sm font-medium text-gray-700">Nenhuma orientação encontrada com os filtros atuais.</p>
               <button
                 type="button"
@@ -354,7 +350,7 @@ export default function Dashboard() {
               ))}
             </div>
           )}
-        </section>
+        </SectionCard>
       </div>
 
       <LinkStudentModal
