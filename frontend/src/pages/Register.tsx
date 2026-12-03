@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, GraduationCap, School, CheckCircle, Loader2, KeyRound } from 'lucide-react';
 import type { UserType } from '../types';
 import { authService } from '../services/api';
+import { MIN_PASSWORD_LENGTH } from '../utils/password';
 
 export default function Register() {
   const navigate = useNavigate();
@@ -33,8 +34,8 @@ export default function Register() {
       return;
     }
 
-    if (formData.password.length < 6) {
-      setError('A senha deve conter no mínimo 6 caracteres.');
+    if (formData.password.length < MIN_PASSWORD_LENGTH) {
+      setError(`A senha deve conter no mínimo ${MIN_PASSWORD_LENGTH} caracteres.`);
       return;
     }
 
@@ -216,7 +217,7 @@ export default function Register() {
               type="password"
               required
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-              placeholder="Mínimo 6 caracteres"
+              placeholder={`Mínimo ${MIN_PASSWORD_LENGTH} caracteres`}
               value={formData.password}
               onChange={handleChange}
             />

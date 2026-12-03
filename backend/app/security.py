@@ -37,3 +37,10 @@ def is_valid_advisor_signup_code(code: Optional[str]) -> bool:
     if not expected or not code:
         return False
     return hmac.compare_digest(code.encode(), expected.encode())
+
+
+def issue_token_for(user) -> str:
+    return create_access_token(
+        data={"sub": user.email, "id": user.id, "type": user.type, "ver": user.token_version or 0},
+        expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+    )

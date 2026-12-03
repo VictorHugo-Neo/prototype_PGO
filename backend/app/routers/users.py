@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
 from sqlalchemy.orm import Session
 from PIL import Image, UnidentifiedImageError
 import io
@@ -6,7 +6,8 @@ import logging
 import os
 import uuid
 
-from .. import crud, schemas, deps, models
+from .. import crud, schemas, deps, models, security, rate_limit
+from . import auth
 from ..database import get_db
 
 
@@ -120,12 +121,25 @@ def remove_avatar(
 
 @router.delete("/me", status_code=204)
 def delete_user_me(
+    payload: schemas.AccountDelete,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(deps.get_current_user)
 ):
-    success = crud.delete_user(db, current_user.id)
-    if not success:
-        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    account_key = f"login:{rate_limit.client_ip(request)}:{current_user.email.lower()}"
+    rate_limit.raise_if_limited(
+        rate_limit.login_failures_per_account, account_key,
+        "Muitas tentativas com senha errada. Aguarde alguns minutos.",
+    )
+    if not security.verify_password(payload.password, current_user.hashed_password):
+        rate_limit.login_failures_per_account.hit(account_key)
+        raise HTTPException(status_code=400, detail="Senha incorreta.")
+
+    try:
+        crud.delete_user(db, current_user)
+    except crud.AccountDeletionBlocked as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc))
     return None
 
 @router.put("/me", response_model=schemas.UserResponse)
@@ -144,16 +158,6 @@ def update_user_me(
 
 
 @router.post("/", response_model=schemas.UserResponse)
-def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
-    crud.ensure_signup_allowed(user)
-    db_user = crud.get_user_by_email(db, email=user.email)
-    if db_user:
-        raise HTTPException(status_code=400, detail="Esse email já está em uso.")
-    return crud.create_user(db=db, user=user)
-
-@router.get("/{email}", response_model=schemas.UserResponse)
-def read_user(email: str, db: Session = Depends(get_db)):
-    db_user = crud.get_user_by_email(db, email=email)
-    if db_user is None:
-        raise HTTPException(status_code=404, detail="Usuário não encontrado")
-    return db_user
+def create_user(user: schemas.UserCreate, request: Request, db: Session = Depends(get_db)):
+    # Mesmo fluxo de /auth/signup (código de orientador e limite por IP).
+    return auth.register_user(user, request, db)

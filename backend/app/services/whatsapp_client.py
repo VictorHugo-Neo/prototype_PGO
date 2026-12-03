@@ -262,8 +262,12 @@ def dispatch_whatsapp_custom_message(
 def check_and_notify_upcoming_deadlines(
     db: Session,
     hours_ahead: int = 48,
-    guidance_id: Optional[int] = None,
+    guidance_ids: List[int] | None = None,
 ) -> Dict[str, Any]:
+    """Processa só as orientações listadas. Lista vazia não processa nada.
+
+    Não existe modo "todas as orientações": quem chama precisa dizer quais.
+    """
     now = datetime.utcnow()
     deadline_threshold = now + timedelta(hours=hours_ahead)
 
@@ -273,8 +277,10 @@ def check_and_notify_upcoming_deadlines(
         models.Task.time_estimate <= deadline_threshold,
     )
 
-    if guidance_id:
-        query = query.filter(models.Task.guidance_id == guidance_id)
+    if not guidance_ids:
+        query = query.filter(False)
+    else:
+        query = query.filter(models.Task.guidance_id.in_(guidance_ids))
 
     tasks_to_notify: List[models.Task] = query.all()
 

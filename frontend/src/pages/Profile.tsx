@@ -25,6 +25,7 @@ export default function Profile() {
   const [isSavingSecurity, setIsSavingSecurity] = useState(false);
   const [isAvatarBusy, setIsAvatarBusy] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [statusMessage, setStatusMessage] = useState<ProfileStatusMessage | null>(null);
   const tour = useTour('profile', !loading && user !== null);
@@ -71,11 +72,11 @@ export default function Profile() {
     }
   };
 
-  const handleSaveSecurity = async (password: string) => {
+  const handleSaveSecurity = async (currentPassword: string, newPassword: string) => {
     setIsSavingSecurity(true);
     setStatusMessage(null);
     try {
-      await userService.updateMe({ password });
+      await userService.changePassword(currentPassword, newPassword);
       setStatusMessage({ type: 'success', text: 'Senha de acesso atualizada com sucesso!' });
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { detail?: string } } };
@@ -115,17 +116,18 @@ export default function Profile() {
     }
   };
 
-  const handleDeleteAccount = async () => {
+  const handleDeleteAccount = async (password: string) => {
     setIsDeletingAccount(true);
+    setDeleteError('');
     try {
-      await userService.deleteMe();
+      await userService.deleteMe(password);
       authService.logout();
       navigate('/');
     } catch (err: unknown) {
+      // O modal fica aberto com o motivo (senha errada, orientação sem coorientador...).
       const axiosErr = err as { response?: { data?: { detail?: string } } };
-      setStatusMessage({ type: 'error', text: axiosErr.response?.data?.detail || 'Erro ao excluir conta.' });
+      setDeleteError(axiosErr.response?.data?.detail || 'Erro ao excluir conta.');
       setIsDeletingAccount(false);
-      setIsDeleteModalOpen(false);
     }
   };
 
@@ -213,9 +215,13 @@ export default function Profile() {
 
         <ProfileDeleteModal
           isOpen={isDeleteModalOpen}
-          onClose={() => setIsDeleteModalOpen(false)}
+          onClose={() => {
+            setIsDeleteModalOpen(false);
+            setDeleteError('');
+          }}
           onConfirm={handleDeleteAccount}
           isDeleting={isDeletingAccount}
+          errorMessage={deleteError}
         />
 
         <GuidedTour

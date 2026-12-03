@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 from typing import List
@@ -227,23 +227,36 @@ def get_whatsapp_status(
 @router.post("/notify-deadlines")
 def notify_deadlines(
     guidance_id: int | None = None,
-    hours_ahead: int = 48,
+    student_id: int | None = None,
+    hours_ahead: int = Query(48, ge=1, le=168),
     db: Session = Depends(get_db),
     current_user: models.User = Depends(deps.get_current_user),
 ):
+    """Dispara lembretes de prazo só das orientações do próprio orientador.
+
+    Sem filtro, cobre todas as orientações dele (nunca as do sistema inteiro).
+    """
     if current_user.type != models.TypeUser.ADVISOR:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Apenas orientadores podem disparar notificações de prazos."
         )
 
-    if guidance_id:
-        guidance = db.query(models.Guidance).filter(models.Guidance.id == guidance_id).first()
-        if not guidance:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Orientação não encontrada.")
-        if guidance.advisor_id != current_user.id and guidance.coadvisor_id != current_user.id:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Você não tem acesso a esta orientação.")
+    query = db.query(models.Guidance).filter(
+        or_(
+            models.Guidance.advisor_id == current_user.id,
+            models.Guidance.coadvisor_id == current_user.id,
+        )
+    )
+    if guidance_id is not None:
+        query = query.filter(models.Guidance.id == guidance_id)
+    if student_id is not None:
+        query = query.filter(models.Guidance.student_id == student_id)
+    guidance_ids = [g.id for g in query.all()]
+
+    if (guidance_id is not None or student_id is not None) and not guidance_ids:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Você não tem acesso a esta orientação.")
 
     from ..services.whatsapp_client import check_and_notify_upcoming_deadlines
-    return check_and_notify_upcoming_deadlines(db, hours_ahead=hours_ahead, guidance_id=guidance_id)
+    return check_and_notify_upcoming_deadlines(db, hours_ahead=hours_ahead, guidance_ids=guidance_ids)
 

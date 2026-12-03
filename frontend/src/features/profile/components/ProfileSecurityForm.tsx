@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Lock, Loader2, KeyRound } from 'lucide-react';
+import { MIN_PASSWORD_LENGTH } from '../../../utils/password';
 
 interface ProfileSecurityFormProps {
-  onSubmit: (password: string) => Promise<void>;
+  onSubmit: (currentPassword: string, newPassword: string) => Promise<void>;
   isSaving: boolean;
 }
 
 export function ProfileSecurityForm({ onSubmit, isSaving }: ProfileSecurityFormProps) {
+  const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -15,8 +17,8 @@ export function ProfileSecurityForm({ onSubmit, isSaving }: ProfileSecurityFormP
     e.preventDefault();
     setError('');
 
-    if (password.length < 6) {
-      setError('A nova senha deve ter no mínimo 6 caracteres.');
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`A nova senha deve ter no mínimo ${MIN_PASSWORD_LENGTH} caracteres.`);
       return;
     }
 
@@ -25,7 +27,8 @@ export function ProfileSecurityForm({ onSubmit, isSaving }: ProfileSecurityFormP
       return;
     }
 
-    await onSubmit(password);
+    await onSubmit(currentPassword, password);
+    setCurrentPassword('');
     setPassword('');
     setConfirmPassword('');
   };
@@ -37,7 +40,7 @@ export function ProfileSecurityForm({ onSubmit, isSaving }: ProfileSecurityFormP
     >
       <div className="pb-3 border-b border-gray-100">
         <h2 className="text-sm font-bold text-gray-800">Segurança & Acesso</h2>
-        <p className="text-[11px] text-gray-500">Altere sua senha de autenticação a qualquer momento.</p>
+        <p className="text-[11px] text-gray-500">Ao trocar a senha, as sessões abertas em outros aparelhos são encerradas.</p>
       </div>
 
       {error && (
@@ -45,6 +48,25 @@ export function ProfileSecurityForm({ onSubmit, isSaving }: ProfileSecurityFormP
           {error}
         </div>
       )}
+
+      <div>
+        <label htmlFor="profile-current-pwd" className="block text-xs font-semibold text-gray-700 mb-1">
+          Senha Atual
+        </label>
+        <div className="relative">
+          <Lock className="absolute left-3 top-3 text-gray-400" size={17} aria-hidden="true" />
+          <input
+            id="profile-current-pwd"
+            type="password"
+            required
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+            placeholder="Sua senha atual"
+          />
+        </div>
+      </div>
 
       <div>
         <label htmlFor="profile-pwd" className="block text-xs font-semibold text-gray-700 mb-1">
@@ -59,7 +81,8 @@ export function ProfileSecurityForm({ onSubmit, isSaving }: ProfileSecurityFormP
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
-            placeholder="Mínimo 6 caracteres"
+            autoComplete="new-password"
+            placeholder={`Mínimo ${MIN_PASSWORD_LENGTH} caracteres`}
           />
         </div>
       </div>

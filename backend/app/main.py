@@ -86,6 +86,15 @@ def init_db():
                         IF NOT EXISTS (
                             SELECT 1
                             FROM information_schema.columns
+                            WHERE table_name = 'users'
+                              AND column_name = 'token_version'
+                        ) THEN
+                            ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0;
+                        END IF;
+
+                        IF NOT EXISTS (
+                            SELECT 1
+                            FROM information_schema.columns
                             WHERE table_name = 'notifications'
                               AND column_name = 'sender_id'
                         ) THEN
@@ -133,6 +142,8 @@ def init_db():
                     conn.execute(text("ALTER TABLE users ADD COLUMN phone VARCHAR"))
                 if user_cols and "completed_tours" not in user_cols:
                     conn.execute(text("ALTER TABLE users ADD COLUMN completed_tours JSON DEFAULT '[]'"))
+                if user_cols and "token_version" not in user_cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0"))
 
                 notif_cols = [c[1] for c in conn.execute(text("PRAGMA table_info(notifications)")).fetchall()]
                 if notif_cols:

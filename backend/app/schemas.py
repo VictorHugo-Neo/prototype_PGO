@@ -15,9 +15,29 @@ class TaskBase(BaseModel):
     time_estimate: Optional[datetime] = None
     order: Optional[int] = 0
 
+MIN_PASSWORD_LENGTH = 8
+# bcrypt só usa os primeiros 72 bytes; acima disso o resto seria ignorado em silêncio.
+MAX_PASSWORD_BYTES = 72
+
+
+def validate_password_policy(value: str) -> str:
+    if len(value) < MIN_PASSWORD_LENGTH:
+        raise ValueError(f"A senha deve ter no mínimo {MIN_PASSWORD_LENGTH} caracteres.")
+    if len(value.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        raise ValueError("A senha é longa demais.")
+    if value.strip() == "":
+        raise ValueError("A senha não pode ser só espaços.")
+    return value
+
+
 class UserCreate(UserBase):
     password: str
     signup_code: Optional[str] = None
+
+    @field_validator("password")
+    @classmethod
+    def _password_policy(cls, value: str) -> str:
+        return validate_password_policy(value)
 
 class UserResponse(UserBase):
     id: int
@@ -39,10 +59,26 @@ class UserResponse(UserBase):
 TourId = Literal["advisor-dashboard", "advisor-guidance", "student-guidance", "profile"]
 
 class UserUpdate(BaseModel):
+    # Senha não muda por aqui: use POST /auth/change-password, que pede a senha atual.
+    model_config = ConfigDict(extra="forbid")
+
     name: Optional[str] = None
     email: Optional[EmailStr] = None
     phone: Optional[str] = None
-    password: Optional[str] = None
+
+
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def _password_policy(cls, value: str) -> str:
+        return validate_password_policy(value)
+
+
+class AccountDelete(BaseModel):
+    password: str
 
 class LoginData(BaseModel):
     email: str

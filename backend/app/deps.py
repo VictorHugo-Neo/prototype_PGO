@@ -29,4 +29,7 @@ def get_current_user(
     user = crud.get_user_by_email(db, email=email)
     if user is None:
         raise credentials_exception
+    # Tokens anteriores à última troca de senha deixam de valer.
+    if payload.get("ver", 0) != (user.token_version or 0):
+        raise credentials_exception
     return user
