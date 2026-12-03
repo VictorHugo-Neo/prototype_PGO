@@ -55,6 +55,7 @@ export function StudentNotificationBanner({
       role="region"
       aria-label="Aviso do Orientador"
       data-testid="student-notification-banner"
+      data-tour="student-notification-banner"
       className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white px-4 py-3 shadow-md border-b border-blue-800 transition-all animate-in slide-in-from-top duration-200"
     >
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">

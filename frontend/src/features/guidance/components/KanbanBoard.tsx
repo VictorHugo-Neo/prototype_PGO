@@ -122,6 +122,7 @@ export function KanbanBoard({
           <div
             role="toolbar"
             aria-label="Filtrar tarefas por autor"
+            data-tour="kanban-filter"
             className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl text-xs font-medium text-gray-600"
           >
             <span className="text-gray-400 px-2 flex items-center gap-1 font-medium">
@@ -178,7 +179,7 @@ export function KanbanBoard({
         </div>
 
         <div className="flex-1 overflow-x-auto p-6 pt-3">
-          <div className="flex items-start gap-6 min-h-full pb-4">
+          <div className="flex items-start gap-6 min-h-full pb-4" data-tour="kanban-board">
             {displayColumns.map((col, index) => (
               <KanbanColumn
                 key={col.id || col.slug}
@@ -200,7 +201,7 @@ export function KanbanBoard({
             ))}
 
           {isAdvisor && onAddColumn && (
-            <div className="w-80 min-w-[20rem] flex-shrink-0">
+            <div className="w-80 min-w-[20rem] flex-shrink-0" data-tour="kanban-add-column">
               {!isAddingColumn ? (
                 <button
                   type="button"

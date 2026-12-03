@@ -1,11 +1,13 @@
 import { ArrowLeft, GraduationCap, ShieldCheck } from 'lucide-react';
+import { TourHelpButton } from '../../onboarding/components/TourHelpButton';
 
 interface ProfileHeaderProps {
   userType?: string;
   onBack: () => void;
+  onOpenGuide?: () => void;
 }
 
-export function ProfileHeader({ userType, onBack }: ProfileHeaderProps) {
+export function ProfileHeader({ userType, onBack, onOpenGuide }: ProfileHeaderProps) {
   const isStudent = userType === 'student';
 
   return (
@@ -28,6 +30,7 @@ export function ProfileHeader({ userType, onBack }: ProfileHeaderProps) {
       </div>
 
       <div className="flex items-center gap-2">
+        {onOpenGuide && <TourHelpButton onClick={onOpenGuide} />}
         {isStudent ? (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
             <GraduationCap size={14} aria-hidden="true" />

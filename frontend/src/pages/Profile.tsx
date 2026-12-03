@@ -11,6 +11,9 @@ import { ProfileAcademicCard } from '../features/profile/components/ProfileAcade
 import { ProfilePersonalForm } from '../features/profile/components/ProfilePersonalForm';
 import { ProfileSecurityForm } from '../features/profile/components/ProfileSecurityForm';
 import { ProfileDeleteModal } from '../features/profile/components/ProfileDeleteModal';
+import { GuidedTour } from '../features/onboarding/components/GuidedTour';
+import { useTour } from '../features/onboarding/hooks/useTour';
+import { TOURS } from '../features/onboarding/tours';
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -23,6 +26,7 @@ export default function Profile() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [statusMessage, setStatusMessage] = useState<ProfileStatusMessage | null>(null);
+  const tour = useTour('profile', !loading && user !== null);
 
   const loadProfile = useCallback(async () => {
     try {
@@ -131,7 +135,7 @@ export default function Profile() {
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 flex justify-center items-start">
       <div className="max-w-2xl w-full space-y-6">
-        <ProfileHeader userType={user.type} onBack={() => navigate(-1)} />
+        <ProfileHeader userType={user.type} onBack={() => navigate(-1)} onOpenGuide={tour.openTour} />
 
         {statusMessage && (
           <div
@@ -147,25 +151,33 @@ export default function Profile() {
           </div>
         )}
 
-        <ProfileAvatarSection
-          name={user.name}
-          avatarPath={user.avatar_path}
-          onUpload={handleUploadAvatar}
-          onDelete={handleDeleteAvatar}
-          isLoading={isAvatarBusy}
-        />
+        <div data-tour="profile-avatar">
+          <ProfileAvatarSection
+            name={user.name}
+            avatarPath={user.avatar_path}
+            onUpload={handleUploadAvatar}
+            onDelete={handleDeleteAvatar}
+            isLoading={isAvatarBusy}
+          />
+        </div>
 
-        <ProfileAcademicCard isStudent={user.type === 'student'} guidance={guidance} />
+        <div data-tour="profile-academic">
+          <ProfileAcademicCard isStudent={user.type === 'student'} guidance={guidance} />
+        </div>
 
-        <ProfilePersonalForm
-          initialData={{ name: user.name, email: user.email, phone: user.phone || '' }}
-          onSubmit={handleSavePersonal}
-          isSaving={isSavingPersonal}
-        />
+        <div data-tour="profile-personal">
+          <ProfilePersonalForm
+            initialData={{ name: user.name, email: user.email, phone: user.phone || '' }}
+            onSubmit={handleSavePersonal}
+            isSaving={isSavingPersonal}
+          />
+        </div>
 
-        <ProfileSecurityForm onSubmit={handleSaveSecurity} isSaving={isSavingSecurity} />
+        <div data-tour="profile-security">
+          <ProfileSecurityForm onSubmit={handleSaveSecurity} isSaving={isSavingSecurity} />
+        </div>
 
-        <div className="p-5 bg-white rounded-2xl border border-red-100 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div data-tour="profile-danger" className="p-5 bg-white rounded-2xl border border-red-100 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-xs font-bold text-red-600">Zona de Perigo</h2>
             <p className="text-[11px] text-gray-500 mt-0.5">
@@ -187,6 +199,14 @@ export default function Profile() {
           onClose={() => setIsDeleteModalOpen(false)}
           onConfirm={handleDeleteAccount}
           isDeleting={isDeletingAccount}
+        />
+
+        <GuidedTour
+          tour={TOURS.profile}
+          isOpen={tour.isOpen}
+          mandatory={tour.mandatory}
+          onFinish={tour.finishTour}
+          onClose={tour.closeTour}
         />
       </div>
     </div>

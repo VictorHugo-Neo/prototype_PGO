@@ -21,6 +21,22 @@ def read_users_me(current_user: models.User = Depends(deps.get_current_user)):
     return current_user
 
 
+@router.post("/me/tours/{tour_id}", response_model=schemas.UserResponse)
+def complete_tour(
+    tour_id: schemas.TourId,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(deps.get_current_user)
+):
+    """Registra que o usuário concluiu um guia de uso, para não exibi-lo de novo automaticamente."""
+    completed = list(current_user.completed_tours or [])
+    if tour_id not in completed:
+        # Reatribui a lista para o SQLAlchemy detectar a alteração na coluna JSON
+        current_user.completed_tours = completed + [tour_id]
+        db.commit()
+        db.refresh(current_user)
+    return current_user
+
+
 @router.post("/me/avatar", response_model=schemas.UserResponse)
 def upload_avatar(
     file: UploadFile = File(...),

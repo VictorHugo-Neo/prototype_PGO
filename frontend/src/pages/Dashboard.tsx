@@ -21,6 +21,9 @@ import {
 import { AdvisorPracticalMetrics } from '../features/dashboard/components/AdvisorPracticalMetrics';
 import { LinkStudentModal } from '../features/dashboard/components/LinkStudentModal';
 import { SendNotificationModal } from '../features/notifications/components/SendNotificationModal';
+import { GuidedTour } from '../features/onboarding/components/GuidedTour';
+import { useTour } from '../features/onboarding/hooks/useTour';
+import { TOURS } from '../features/onboarding/tours';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -44,6 +47,7 @@ export default function Dashboard() {
   });
 
   const [metricsTab, setMetricsTab] = useState<'practical' | 'kanban'>('practical');
+  const tour = useTour('advisor-dashboard', !loading);
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -178,13 +182,14 @@ export default function Dashboard() {
             setIsNotificationModalOpen(true);
           }}
           onOpenLinkModal={() => setIsLinkModalOpen(true)}
+          onOpenGuide={tour.openTour}
         />
 
-        <section aria-label="Indicadores chave">
+        <section aria-label="Indicadores chave" data-tour="advisor-kpis">
           <KpiCards stats={stats} />
         </section>
 
-        <section aria-label="Painel de métricas e acompanhamento" className="space-y-3">
+        <section aria-label="Painel de métricas e acompanhamento" className="space-y-3" data-tour="advisor-metrics">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-4 py-2.5 rounded-2xl shadow-xs">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-gray-900">Painel do Orientador</span>
@@ -260,7 +265,7 @@ export default function Dashboard() {
           )}
         </section>
 
-        <section aria-label="Orientações ativas" className="space-y-4">
+        <section aria-label="Orientações ativas" className="space-y-4" data-tour="advisor-guidances">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
@@ -357,6 +362,14 @@ export default function Dashboard() {
         guidances={guidances}
         initialStudentId={selectedStudentForNotif}
         initialTargetType={selectedStudentForNotif ? 'individual' : 'all'}
+      />
+
+      <GuidedTour
+        tour={TOURS['advisor-dashboard']}
+        isOpen={tour.isOpen}
+        mandatory={tour.mandatory}
+        onFinish={tour.finishTour}
+        onClose={tour.closeTour}
       />
     </div>
   );

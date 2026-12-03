@@ -34,6 +34,7 @@ export function StudentProgressOverview({
   return (
     <section
       data-testid="student-progress-overview"
+      data-tour="guidance-progress"
       aria-label="Resumo do progresso da orientação"
       className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-2 w-full"
     >

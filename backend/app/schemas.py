@@ -1,5 +1,5 @@
-from pydantic import BaseModel, EmailStr, ConfigDict
-from typing import Optional, List
+from pydantic import BaseModel, EmailStr, ConfigDict, field_validator
+from typing import Optional, List, Literal
 from datetime import datetime
 from .models import TypeUser, StatusTask
 
@@ -26,8 +26,17 @@ class UserResponse(UserBase):
     phone: Optional[str] = None
     avatar_path: Optional[str] = None
     created_at: Optional[datetime] = None
+    completed_tours: List[str] = []
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("completed_tours", mode="before")
+    @classmethod
+    def _tours_default(cls, value):
+        return value or []
+
+# Guias de uso existentes no frontend
+TourId = Literal["advisor-dashboard", "advisor-guidance", "student-guidance", "profile"]
 
 class UserUpdate(BaseModel):
     name: Optional[str] = None

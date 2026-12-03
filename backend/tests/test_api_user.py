@@ -71,3 +71,31 @@ def test_delete_user_me():
 
     login_resp = client.post("/auth/login", data={"username": email, "password": "initialpassword123"})
     assert login_resp.status_code == 401
+
+def test_complete_tour_is_saved_on_user():
+    _, headers = create_authenticated_student()
+    me = client.get("/users/me", headers=headers).json()
+    assert me["completed_tours"] == []
+
+    resp = client.post("/users/me/tours/student-guidance", headers=headers)
+    assert resp.status_code == 200
+    assert resp.json()["completed_tours"] == ["student-guidance"]
+
+    # Idempotente: concluir de novo não duplica
+    resp = client.post("/users/me/tours/student-guidance", headers=headers)
+    assert resp.json()["completed_tours"] == ["student-guidance"]
+
+    client.post("/users/me/tours/profile", headers=headers)
+    me = client.get("/users/me", headers=headers).json()
+    assert me["completed_tours"] == ["student-guidance", "profile"]
+
+
+def test_complete_tour_rejects_unknown_tour():
+    _, headers = create_authenticated_student()
+    resp = client.post("/users/me/tours/inexistente", headers=headers)
+    assert resp.status_code == 422
+
+
+def test_complete_tour_requires_auth():
+    resp = client.post("/users/me/tours/profile")
+    assert resp.status_code == 401

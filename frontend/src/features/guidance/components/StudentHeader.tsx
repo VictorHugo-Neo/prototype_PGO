@@ -21,6 +21,7 @@ import {
 import type { StudentGuidance } from '../../../types';
 import { API_BASE_URL } from '../../../services/api';
 import { NotificationBell } from '../../notifications/components/NotificationBell';
+import { TourHelpButton } from '../../onboarding/components/TourHelpButton';
 
 interface StudentHeaderProps {
   guidance: StudentGuidance;
@@ -39,6 +40,7 @@ interface StudentHeaderProps {
   onOpenCreateTaskModal: () => void;
   onOpenCoadvisorModal?: () => void;
   onOpenNotificationModal?: () => void;
+  onOpenGuide?: () => void;
 }
 
 function getDefenseDateMeta(defenseDate?: string | null) {
@@ -103,6 +105,7 @@ export function StudentHeader({
   onOpenCreateTaskModal,
   onOpenCoadvisorModal,
   onOpenNotificationModal,
+  onOpenGuide,
 }: StudentHeaderProps) {
   const navigate = useNavigate();
   const isStudent = myUserId === guidance.student.id;
@@ -157,7 +160,7 @@ export function StudentHeader({
     <div className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-30">
       <div className="max-w-7xl mx-auto px-6 py-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4" data-tour="guidance-info">
             <button
               type="button"
               onClick={() => navigate(-1)}
@@ -236,6 +239,7 @@ export function StudentHeader({
                   )
                 )}
               </div>
+              <div data-tour="guidance-defense" className="w-fit">
               {defenseMeta ? (
                 <div
                   data-testid="defense-date-badge"
@@ -306,14 +310,17 @@ export function StudentHeader({
                   <span>Banca: <strong className="font-semibold text-gray-600">A definir</strong></span>
                 </div>
               )}
+              </div>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-2.5 items-center">
+            {onOpenGuide && <TourHelpButton onClick={onOpenGuide} />}
             <NotificationBell />
             <button
               type="button"
               onClick={() => navigate('/profile')}
+              data-tour="header-profile"
               className="flex items-center gap-1.5 text-gray-700 hover:text-blue-600 text-xs font-medium bg-gray-50 hover:bg-blue-50/80 px-3 py-2 rounded-lg transition-all border border-gray-200 hover:border-blue-200 hover:shadow-2xs active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               aria-label="Acessar Meu Perfil"
             >
@@ -324,6 +331,7 @@ export function StudentHeader({
             <button
               type="button"
               onClick={onOpenMeetingsModal}
+              data-tour="guidance-meetings"
               className="flex items-center gap-2 text-gray-700 hover:text-blue-600 text-xs font-medium bg-gray-50 hover:bg-blue-50/80 px-3 py-2 rounded-lg transition-all border border-gray-200 hover:border-blue-200 hover:shadow-2xs active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               <Users size={16} aria-hidden="true" />
@@ -334,6 +342,7 @@ export function StudentHeader({
               <button
                 type="button"
                 onClick={onOpenNotificationModal}
+                data-tour="guidance-notify"
                 className="flex items-center gap-1.5 text-gray-700 hover:text-blue-600 text-xs font-medium bg-gray-50 hover:bg-blue-50/80 px-3 py-2 rounded-lg transition-all border border-gray-200 hover:border-blue-200 hover:shadow-2xs active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 title="Enviar notificação direta para este aluno"
               >
@@ -342,7 +351,7 @@ export function StudentHeader({
               </button>
             )}
 
-            <div className="relative" ref={reportMenuRef}>
+            <div className="relative" ref={reportMenuRef} data-tour="guidance-report">
               <button
                 type="button"
                 onClick={() => setIsReportMenuOpen((prev) => !prev)}
@@ -420,6 +429,7 @@ export function StudentHeader({
             <button
               type="button"
               onClick={onOpenCreateTaskModal}
+              data-tour="guidance-new-task"
               className="bg-blue-600 hover:bg-blue-700 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-95 text-white px-4 py-2 rounded-lg flex items-center gap-1.5 text-xs font-semibold shadow-sm transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1"
             >
               <Plus size={16} aria-hidden="true" /> Nova Tarefa

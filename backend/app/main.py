@@ -75,6 +75,15 @@ def init_db():
                         IF NOT EXISTS (
                             SELECT 1
                             FROM information_schema.columns
+                            WHERE table_name = 'users'
+                              AND column_name = 'completed_tours'
+                        ) THEN
+                            ALTER TABLE users ADD COLUMN completed_tours JSON DEFAULT '[]'::json;
+                        END IF;
+
+                        IF NOT EXISTS (
+                            SELECT 1
+                            FROM information_schema.columns
                             WHERE table_name = 'notifications'
                               AND column_name = 'sender_id'
                         ) THEN
@@ -120,6 +129,8 @@ def init_db():
                 user_cols = [c[1] for c in conn.execute(text("PRAGMA table_info(users)")).fetchall()]
                 if user_cols and "phone" not in user_cols:
                     conn.execute(text("ALTER TABLE users ADD COLUMN phone VARCHAR"))
+                if user_cols and "completed_tours" not in user_cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN completed_tours JSON DEFAULT '[]'"))
 
                 notif_cols = [c[1] for c in conn.execute(text("PRAGMA table_info(notifications)")).fetchall()]
                 if notif_cols:

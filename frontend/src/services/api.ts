@@ -120,6 +120,11 @@ export const userService = {
   deleteMe: async (): Promise<void> => {
     await api.delete('/users/me');
   },
+
+  completeTour: async (tourId: string): Promise<User> => {
+    const response = await api.post<User>(`/users/me/tours/${tourId}`);
+    return response.data;
+  },
 };
 
 export const guidanceService = {

@@ -38,6 +38,7 @@ export interface User {
   type: UserType;
   avatar_path?: string;
   created_at?: string;
+  completed_tours?: string[];
 }
 
 export interface TaskCreator {

@@ -10,6 +10,9 @@ import { useStudentGuidance } from '../features/guidance/hooks/useStudentGuidanc
 import { SendNotificationModal } from '../features/notifications/components/SendNotificationModal';
 import { StudentNotificationBanner } from '../features/notifications/components/StudentNotificationBanner';
 import { StudentNotificationsModal } from '../features/notifications/components/StudentNotificationsModal';
+import { GuidedTour } from '../features/onboarding/components/GuidedTour';
+import { useTour } from '../features/onboarding/hooks/useTour';
+import { TOURS } from '../features/onboarding/tours';
 
 export default function StudentDetails() {
   const { id } = useParams<{ id: string }>();
@@ -71,6 +74,13 @@ export default function StudentDetails() {
     handleSaveCrop,
   } = useStudentGuidance(id);
 
+  const isAdvisor = Boolean(
+    (guidance?.advisor && myUserId === guidance.advisor.id) ||
+    (guidance?.coadvisor && myUserId === guidance.coadvisor.id)
+  );
+  const tourId = guidance && myUserId ? (isAdvisor ? 'advisor-guidance' : 'student-guidance') : null;
+  const tour = useTour(tourId, !loading && Boolean(guidance));
+
   if (loading) {
     return <LoadingSpinner fullScreen message="Carregando detalhes da orientação..." />;
   }
@@ -82,11 +92,6 @@ export default function StudentDetails() {
       </div>
     );
   }
-
-  const isAdvisor = Boolean(
-    (guidance.advisor && myUserId === guidance.advisor.id) ||
-    (guidance.coadvisor && myUserId === guidance.coadvisor.id)
-  );
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
@@ -109,6 +114,7 @@ export default function StudentDetails() {
         }
         onOpenCoadvisorModal={() => setIsCoadvisorModalOpen(true)}
         onOpenNotificationModal={() => setIsNotificationModalOpen(true)}
+        onOpenGuide={tour.openTour}
       />
 
       {!isAdvisor && (
@@ -197,6 +203,16 @@ export default function StudentDetails() {
         isOpen={isStudentNotifsModalOpen}
         onClose={() => setIsStudentNotifsModalOpen(false)}
       />
+
+      {tourId && (
+        <GuidedTour
+          tour={TOURS[tourId]}
+          isOpen={tour.isOpen}
+          mandatory={tour.mandatory}
+          onFinish={tour.finishTour}
+          onClose={tour.closeTour}
+        />
+      )}
     </div>
   );
 }
