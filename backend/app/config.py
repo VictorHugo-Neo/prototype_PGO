@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     WHATSAPP_API_KEY: str = "pgo_evolution_secret_key_123"
     WHATSAPP_INSTANCE_ID: str = "pgo"
     WHATSAPP_PROVIDER: str = "evolution"
+    PUBLIC_URL: str = "https://pgo.tearweb.com"
     model_config = ConfigDict(
         env_file=".env",
         extra ="ignore"

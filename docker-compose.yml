@@ -33,10 +33,13 @@ services:
       SECRET_KEY: ${SECRET_KEY:?defina no .env}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-120}
       CORS_ORIGINS: https://pgo.tearweb.com
-      # WhatsApp desligado: URLs vazias fazem a API pular o envio sem esperar timeout.
+      # WhatsApp: com WHATSAPP_API_URL vazio a API pula o envio sem esperar timeout.
+      # Ligado em produção com COMPOSE_PROFILES=whatsapp e WHATSAPP_API_URL=http://pgo_evolution:8080.
       WHATSAPP_SERVICE_URL: ${WHATSAPP_SERVICE_URL:-}
       WHATSAPP_API_URL: ${WHATSAPP_API_URL:-}
       WHATSAPP_API_KEY: ${WHATSAPP_API_KEY:-}
+      WHATSAPP_INSTANCE_ID: ${WHATSAPP_INSTANCE_ID:-pgo}
+      PUBLIC_URL: https://pgo.tearweb.com
     volumes:
       - pgo_static:/app/static
     depends_on:
@@ -68,9 +71,73 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # WhatsApp (Evolution API): só sobe com COMPOSE_PROFILES=whatsapp no .env.
+  # Fica só na rede interna pgo_net, sem acesso pelo Caddy; o banco é o "evolution" do pgo_db.
+  evolution:
+    image: evoapicloud/evolution-api:v2.3.8
+    container_name: pgo_evolution
+    profiles: ["whatsapp"]
+    restart: always
+    environment:
+      SERVER_TYPE: http
+      SERVER_PORT: 8080
+      SERVER_URL: http://pgo_evolution:8080
+      AUTHENTICATION_API_KEY: ${WHATSAPP_API_KEY:-}
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: "false"
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://pgo:${POSTGRES_PASSWORD}@db:5432/evolution?schema=public
+      DATABASE_CONNECTION_CLIENT_NAME: pgo_evolution
+      # Só envio: não guarda mensagens, conversas, contatos nem histórico do número pareado.
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "false"
+      DATABASE_SAVE_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_LABELS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://evolution_redis:6379/1
+      CACHE_REDIS_PREFIX_KEY: evolution
+      CACHE_LOCAL_ENABLED: "false"
+      CONFIG_SESSION_PHONE_CLIENT: PGO
+      CONFIG_SESSION_PHONE_NAME: Chrome
+      QRCODE_LIMIT: 30
+      DEL_INSTANCE: "false"
+      LOG_LEVEL: ERROR,WARN
+      TELEMETRY_ENABLED: "false"
+    volumes:
+      - pgo_evolution_instances:/evolution/instances
+    depends_on:
+      db:
+        condition: service_healthy
+      evolution_redis:
+        condition: service_healthy
+    networks:
+      - pgo_net
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+
+  evolution_redis:
+    image: redis:7-alpine
+    container_name: pgo_evolution_redis
+    profiles: ["whatsapp"]
+    restart: always
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "48mb", "--maxmemory-policy", "allkeys-lru"]
+    networks:
+      - pgo_net
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   pgo_db_data:
   pgo_static:
+  pgo_evolution_instances:
 
 networks:
   pgo_net:

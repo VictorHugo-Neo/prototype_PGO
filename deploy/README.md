@@ -45,6 +45,39 @@ cd /opt/pgo && git pull && docker compose up -d --build --no-deps web
 
 ## WhatsApp
 
-Desligado: o notifier e a Evolution API não sobem. As notificações pela
-plataforma funcionam normalmente. Para ligar, defina `WHATSAPP_SERVICE_URL` /
-`WHATSAPP_API_URL` no `.env` e suba os serviços de `services/whatsapp-notifier`.
+Envio pela Evolution API (`evolution` + `evolution_redis` no compose, perfil
+`whatsapp`). Os dois ficam só na rede interna `pgo_net`; a API fala direto com
+`http://pgo_evolution:8080`, sem o microserviço `services/whatsapp-notifier`.
+A Evolution usa o banco `evolution` dentro do `pgo_db` e não guarda mensagens,
+conversas nem contatos do número pareado.
+
+No `.env`:
+
+```bash
+COMPOSE_PROFILES=whatsapp
+WHATSAPP_API_URL=http://pgo_evolution:8080
+WHATSAPP_API_KEY=<openssl rand -hex 32>
+```
+
+Instalação (uma vez):
+
+```bash
+docker exec pgo_db createdb -U pgo evolution
+cd /opt/pgo && docker compose up -d
+```
+
+Parear o número (instância `pgo`): criar a instância e ler o QR code pelo
+WhatsApp em **Aparelhos conectados > Conectar um aparelho**:
+
+```bash
+K=$(grep ^WHATSAPP_API_KEY= .env | cut -d= -f2)
+E="docker exec pgo_api python -c"
+# criar
+$E "import httpx;print(httpx.post('http://pgo_evolution:8080/instance/create',headers={'apikey':'$K'},json={'instanceName':'pgo','integration':'WHATSAPP-BAILEYS','qrcode':True,'groupsIgnore':True,'readMessages':False,'syncFullHistory':False}).text[:300])"
+# QR code de novo / estado da conexão
+$E "import httpx;print(httpx.get('http://pgo_evolution:8080/instance/connect/pgo',headers={'apikey':'$K'}).text[:300])"
+$E "import httpx;print(httpx.get('http://pgo_evolution:8080/instance/connectionState/pgo',headers={'apikey':'$K'}).text)"
+```
+
+Para desligar, tire `COMPOSE_PROFILES` e `WHATSAPP_API_URL` do `.env` e rode
+`docker compose up -d api && docker stop pgo_evolution pgo_evolution_redis`.

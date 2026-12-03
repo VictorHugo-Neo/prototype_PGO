@@ -39,7 +39,7 @@ def format_deadline_message(
         f"está se aproximando do limite de conclusão:\n"
         f"📅 *Prazo: {due_date_str}*\n\n"
         f"Acesse o seu quadro Kanban no PGO para atualizar o status e manter o cronograma em dia com seu orientador!\n"
-        f"👉 https://pgo.edu.br"
+        f"👉 {settings.PUBLIC_URL}"
     )
 
 
@@ -59,7 +59,7 @@ def format_custom_message(
         f"{message.strip()}\n\n"
         f"{theme_block}"
         f"Acesse a plataforma PGO para responder ou conferir suas atividades:\n"
-        f"👉 https://pgo.edu.br"
+        f"👉 {settings.PUBLIC_URL}"
     )
 
 
