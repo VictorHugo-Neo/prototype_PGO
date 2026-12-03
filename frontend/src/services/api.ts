@@ -265,6 +265,10 @@ export const attachmentService = {
     const response = await api.get<Attachment[]>(`/attachments/task/${taskId}`);
     return response.data;
   },
+
+  delete: async (attachmentId: number): Promise<void> => {
+    await api.delete(`/attachments/${attachmentId}`);
+  },
 };
 
 export const notificationService = {

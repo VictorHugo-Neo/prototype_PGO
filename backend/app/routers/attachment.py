@@ -59,3 +59,30 @@ def get_attachments_by_task(
     current_user: models.User = Depends(deps.get_current_user)
 ):
     return db.query(models.Attachment).filter(models.Attachment.task_id == task_id).all()
+
+@router.delete("/{attachment_id}", status_code=204)
+def delete_attachment(
+    attachment_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(deps.get_current_user)
+):
+    attachment = db.query(models.Attachment).filter(models.Attachment.id == attachment_id).first()
+    if not attachment:
+        raise HTTPException(status_code=404, detail="Anexo não encontrado")
+
+    # Só participantes da orientação (aluno, orientador ou coorientador) podem remover
+    guidance = attachment.task.guidance if attachment.task else None
+    if not guidance or current_user.id not in (
+        guidance.student_id, guidance.advisor_id, guidance.coadvisor_id
+    ):
+        raise HTTPException(status_code=403, detail="Você não tem permissão para remover este anexo")
+
+    if attachment.file_path and os.path.exists(attachment.file_path):
+        try:
+            os.remove(attachment.file_path)
+        except OSError:
+            pass
+
+    db.delete(attachment)
+    db.commit()
+    return None

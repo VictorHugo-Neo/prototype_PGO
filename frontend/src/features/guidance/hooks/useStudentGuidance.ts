@@ -125,6 +125,15 @@ export function useStudentGuidance(id?: string) {
     }
   };
 
+  const handleDeleteAttachment = async (attachmentId: number) => {
+    try {
+      await attachmentService.delete(attachmentId);
+      setTaskAttachments((prev) => prev.filter((a) => a.id !== attachmentId));
+    } catch {
+      alert('Erro ao remover anexo.');
+    }
+  };
+
   const handleOpenCreateTask = (status: TaskStatus = 'pending') => {
     setCreateTaskStatus(status);
     setIsCreateModalOpen(true);
@@ -477,6 +486,7 @@ export function useStudentGuidance(id?: string) {
     handleDragEnd,
     handleAddComment,
     handleUploadAttachment,
+    handleDeleteAttachment,
     handleCreateTask,
     handleUpdateTask,
     handleDeleteTask,

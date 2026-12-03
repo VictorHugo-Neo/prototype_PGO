@@ -51,6 +51,7 @@ export default function StudentDetails() {
     handleDragEnd,
     handleAddComment,
     handleUploadAttachment,
+    handleDeleteAttachment,
     handleCreateTask,
     handleUpdateTask,
     handleDeleteTask,
@@ -169,6 +170,7 @@ export default function StudentDetails() {
         onDeleteTask={handleDeleteTask}
         onAddComment={handleAddComment}
         onUploadAttachment={handleUploadAttachment}
+        onDeleteAttachment={handleDeleteAttachment}
         onCloseCreateTask={() => setIsCreateModalOpen(false)}
         onCreateTask={handleCreateTask}
         onCloseMeetings={() => setIsMeetingModalOpen(false)}

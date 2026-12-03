@@ -28,6 +28,7 @@ interface TaskDetailsModalProps {
   onDeleteTask: (taskId: number) => Promise<void>;
   onAddComment: (taskId: number, content: string) => Promise<void>;
   onUploadAttachment: (taskId: number, file: File) => Promise<void>;
+  onDeleteAttachment?: (attachmentId: number) => Promise<void>;
 }
 
 export function TaskDetailsModal({
@@ -41,8 +42,11 @@ export function TaskDetailsModal({
   onDeleteTask,
   onAddComment,
   onUploadAttachment,
+  onDeleteAttachment,
 }: TaskDetailsModalProps) {
   const [isEditing, setIsEditing] = useState(false);
+  const [confirmingAttachmentId, setConfirmingAttachmentId] = useState<number | null>(null);
+  const [deletingAttachmentId, setDeletingAttachmentId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState(task.title);
   const [editDescription, setEditDescription] = useState(task.description || '');
   const [editTimeEstimate, setEditTimeEstimate] = useState(
@@ -130,6 +134,17 @@ export function TaskDetailsModal({
     } finally {
       setIsUploading(false);
       e.target.value = '';
+    }
+  };
+
+  const handleConfirmDeleteAttachment = async (attachmentId: number) => {
+    if (!onDeleteAttachment || deletingAttachmentId !== null) return;
+    setDeletingAttachmentId(attachmentId);
+    try {
+      await onDeleteAttachment(attachmentId);
+    } finally {
+      setDeletingAttachmentId(null);
+      setConfirmingAttachmentId(null);
     }
   };
 
@@ -432,16 +447,56 @@ export function TaskDetailsModal({
                         <span className="truncate max-w-[300px] text-gray-700 font-medium">
                           {file.filename}
                         </span>
-                        <a
-                          href={`${API_BASE_URL}/${file.file_path.replace(/\\/g, '/')}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          download
-                          className="text-gray-500 hover:text-blue-600 hover:bg-blue-50 p-1.5 rounded-lg transition-all cursor-pointer hover:scale-110 active:scale-95"
-                          aria-label={`Baixar arquivo ${file.filename}`}
-                        >
-                          <Download size={16} />
-                        </a>
+                        {confirmingAttachmentId === file.id ? (
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-xs text-red-600 font-medium">Remover?</span>
+                            <button
+                              type="button"
+                              onClick={() => handleConfirmDeleteAttachment(file.id)}
+                              disabled={deletingAttachmentId === file.id}
+                              className="flex items-center gap-1 px-2 py-1 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-md transition-colors cursor-pointer disabled:opacity-60"
+                              aria-label={`Confirmar remoção de ${file.filename}`}
+                            >
+                              {deletingAttachmentId === file.id ? (
+                                <Loader2 size={12} className="animate-spin" />
+                              ) : (
+                                'Sim'
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmingAttachmentId(null)}
+                              disabled={deletingAttachmentId === file.id}
+                              className="px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-200 rounded-md transition-colors cursor-pointer"
+                            >
+                              Não
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-0.5 shrink-0">
+                            <a
+                              href={`${API_BASE_URL}/${file.file_path.replace(/\\/g, '/')}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              download
+                              className="text-gray-500 hover:text-blue-600 hover:bg-blue-50 p-1.5 rounded-lg transition-all cursor-pointer hover:scale-110 active:scale-95"
+                              aria-label={`Baixar arquivo ${file.filename}`}
+                            >
+                              <Download size={16} />
+                            </a>
+                            {onDeleteAttachment && (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmingAttachmentId(file.id)}
+                                className="text-gray-500 hover:text-red-600 hover:bg-red-50 p-1.5 rounded-lg transition-all cursor-pointer hover:scale-110 active:scale-95"
+                                aria-label={`Remover arquivo ${file.filename}`}
+                                title="Remover arquivo"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

@@ -39,6 +39,7 @@ interface GuidanceModalsProps {
   onDeleteTask: (taskId: number) => Promise<void>;
   onAddComment: (taskId: number, content: string) => Promise<void>;
   onUploadAttachment: (taskId: number, file: File) => Promise<void>;
+  onDeleteAttachment?: (attachmentId: number) => Promise<void>;
   onCloseCreateTask: () => void;
   onCreateTask: (data: {
     title: string;
@@ -79,6 +80,7 @@ export function GuidanceModals({
   onDeleteTask,
   onAddComment,
   onUploadAttachment,
+  onDeleteAttachment,
   onCloseCreateTask,
   onCreateTask,
   onCloseMeetings,
@@ -115,6 +117,7 @@ export function GuidanceModals({
           onDeleteTask={onDeleteTask}
           onAddComment={onAddComment}
           onUploadAttachment={onUploadAttachment}
+          onDeleteAttachment={onDeleteAttachment}
         />
       )}
 
