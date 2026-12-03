@@ -1,4 +1,4 @@
-import type { NotificationChannel, NotificationTargetType, StudentGuidance, NotificationSendSummary } from '../../types';
+import type { NotificationTargetType, StudentGuidance, NotificationSendSummary } from '../../types';
 
 export interface SendNotificationModalProps {
   isOpen: boolean;

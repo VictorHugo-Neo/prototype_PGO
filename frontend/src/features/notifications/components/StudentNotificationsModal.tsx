@@ -58,7 +58,9 @@ export function StudentNotificationsModal({
       if (onNotificationRead) {
         onNotificationRead();
       }
-    } catch {}
+    } catch {
+      // falha silenciosa: o estado local só muda se a API confirmar
+    }
   };
 
   const handleMarkAllAsRead = async () => {
@@ -69,7 +71,9 @@ export function StudentNotificationsModal({
       if (onNotificationRead) {
         onNotificationRead();
       }
-    } catch {} finally {
+    } catch {
+      // falha silenciosa: o estado local só muda se a API confirmar
+    } finally {
       setMarkingAll(false);
     }
   };

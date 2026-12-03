@@ -48,7 +48,9 @@ export function NotificationBell() {
       setNotifications((prev) =>
         prev.map((n) => (n.id === id ? { ...n, read: true } : n))
       );
-    } catch {}
+    } catch {
+      // falha silenciosa: o estado local só muda se a API confirmar
+    }
   };
 
   const handleMarkAllAsRead = async () => {
@@ -56,7 +58,9 @@ export function NotificationBell() {
     try {
       await notificationService.markAllAsRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    } catch {} finally {
+    } catch {
+      // falha silenciosa: o estado local só muda se a API confirmar
+    } finally {
       setLoading(false);
     }
   };
@@ -68,7 +72,9 @@ export function NotificationBell() {
         setNotifications((prev) =>
           prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n))
         );
-      } catch {}
+      } catch {
+        // falha silenciosa: o estado local só muda se a API confirmar
+      }
     }
     setIsOpen(false);
     if (notif.link) {

@@ -103,7 +103,8 @@ export function useAdvisorPracticalMetrics(
       }
     }
 
-    return list.sort((a, b) => (a.severity === 'high' ? -1 : 1));
+    const rank = (s: StudentAttentionItem['severity']) => (s === 'high' ? 0 : 1);
+    return list.sort((a, b) => rank(a.severity) - rank(b.severity));
   }, [guidances, stats, today]);
 
   const cohortStages = useMemo(() => {

@@ -43,7 +43,9 @@ export function StudentNotificationBanner({
       if (activeNotificationIndex >= unreadNotifications.length - 1) {
         setActiveNotificationIndex(0);
       }
-    } catch {}
+    } catch {
+      // falha silenciosa: o estado local só muda se a API confirmar
+    }
   };
 
   const handleNext = () => {

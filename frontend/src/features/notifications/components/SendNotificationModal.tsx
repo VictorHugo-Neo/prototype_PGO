@@ -51,8 +51,8 @@ export function SendNotificationModal({
       setTargetType(initialTargetType);
       if (initialStudentId) {
         setSelectedStudentId(initialStudentId);
-      } else if (recipients.length > 0 && !selectedStudentId) {
-        setSelectedStudentId(recipients[0].id);
+      } else if (recipients.length > 0) {
+        setSelectedStudentId((prev) => prev || recipients[0].id);
       }
       setSummary(null);
       setErrorMessage(null);
