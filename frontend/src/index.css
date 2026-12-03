@@ -26,3 +26,8 @@
     transition-duration: 150ms;
   }
 }
+
+@keyframes nudge-x {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(4px); }
+}

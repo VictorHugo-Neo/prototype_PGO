@@ -4,6 +4,8 @@ import { Droppable } from '@hello-pangea/dnd';
 import type { Task, TaskStatus, KanbanColumn as KanbanColumnItem } from '../../../types';
 import { KanbanCard } from './KanbanCard';
 
+export const LANE_WIDTH = 'w-[82vw] max-w-[20rem] shrink-0 sm:w-72 lg:w-[18.5rem]';
+
 interface KanbanColumnProps {
   id: TaskStatus;
   column: KanbanColumnItem;
@@ -39,29 +41,49 @@ export function KanbanColumn({
 }: KanbanColumnProps) {
   const { title } = column;
 
+  const iconBtn =
+    'flex h-8 w-8 items-center justify-center rounded-md text-slate-500 transition-all hover:bg-white hover:text-slate-900 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:h-7 sm:w-7';
+
+  const headingId = `kanban-column-${column.id ?? id}-title`;
+
   return (
-    <div className={`flex flex-col rounded-xl border border-slate-200 p-4 min-h-[500px] w-80 min-w-[20rem] flex-shrink-0 ${color}`}>
-      <div className="flex items-center gap-2 mb-4 font-semibold text-gray-700">
-        <div className="shrink-0">{icon}</div>
-        <h3 className="truncate font-semibold text-sm text-gray-800" title={title}>
+    <section aria-labelledby={headingId} className={`${LANE_WIDTH} snap-start flex flex-col min-h-[18rem] sm:min-h-[26rem] rounded-xl border border-slate-200/80 ${color}`}>
+      <div className="flex items-start gap-2 px-3 pt-3 pb-2">
+        <div className="mt-0.5 shrink-0">{icon}</div>
+        <h3 id={headingId} className="min-w-0 flex-1 break-words text-sm font-semibold leading-snug text-slate-900 line-clamp-2" title={title}>
           {title}
         </h3>
-        <span className="bg-white px-2 py-0.5 rounded-full text-xs shadow-2xs text-gray-500 border border-gray-100 font-bold">
-          {tasks.length}
+        <span className="mt-px rounded-full border border-slate-200/80 bg-white px-2 py-0.5 text-[11px] font-semibold tabular-nums text-slate-600">
+          <span aria-hidden="true">{tasks.length}</span>
+          <span className="sr-only">{tasks.length === 1 ? '1 tarefa' : `${tasks.length} tarefas`}</span>
         </span>
 
-        {isAdvisor && (
-          <div className="ml-auto flex items-center gap-0.5 bg-white/70 backdrop-blur-xs p-0.5 rounded-lg border border-gray-200/60 shadow-2xs">
+        {onOpenCreateTask && (
+          <button
+            type="button"
+            onClick={() => onOpenCreateTask(id)}
+            className={`-mt-1 -mr-1 ${iconBtn} hover:text-blue-600`}
+            title={`Adicionar tarefa em ${title}`}
+            aria-label={`Adicionar tarefa em ${title}`}
+          >
+            <Plus size={16} />
+          </button>
+        )}
+      </div>
+
+      {isAdvisor && (
+        <div className="mx-3 mb-2 flex items-center justify-between rounded-lg border border-slate-200/70 bg-white/60 p-0.5">
+          <div className="flex items-center">
             {onMoveColumnLeft && (
               <button
                 type="button"
                 onClick={() => onMoveColumnLeft(column)}
                 disabled={!canMoveLeft}
-                className="p-1 rounded-md text-gray-400 hover:text-gray-800 hover:bg-white active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500"
+                className={iconBtn}
                 title={canMoveLeft ? 'Mover coluna para a esquerda' : 'Primeira coluna'}
                 aria-label={`Mover coluna ${title} para a esquerda`}
               >
-                <ChevronLeft size={14} />
+                <ChevronLeft size={15} />
               </button>
             )}
 
@@ -70,19 +92,21 @@ export function KanbanColumn({
                 type="button"
                 onClick={() => onMoveColumnRight(column)}
                 disabled={!canMoveRight}
-                className="p-1 rounded-md text-gray-400 hover:text-gray-800 hover:bg-white active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500"
+                className={iconBtn}
                 title={canMoveRight ? 'Mover coluna para a direita' : 'Última coluna'}
                 aria-label={`Mover coluna ${title} para a direita`}
               >
-                <ChevronRight size={14} />
+                <ChevronRight size={15} />
               </button>
             )}
+          </div>
 
+          <div className="flex items-center">
             {onEditColumn && (
               <button
                 type="button"
                 onClick={() => onEditColumn(column)}
-                className="p-1 rounded-md text-gray-400 hover:text-blue-600 hover:bg-white active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500"
+                className={`${iconBtn} hover:text-blue-600`}
                 title={`Editar coluna "${title}"`}
                 aria-label={`Editar coluna "${title}"`}
               >
@@ -94,7 +118,7 @@ export function KanbanColumn({
               <button
                 type="button"
                 onClick={() => onDeleteColumn(column)}
-                className="p-1 rounded-md text-gray-400 hover:text-red-600 hover:bg-white active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-red-500"
+                className={`${iconBtn} hover:text-red-600 focus-visible:ring-red-500`}
                 title={`Excluir coluna "${title}"`}
                 aria-label={`Excluir coluna "${title}"`}
               >
@@ -102,30 +126,16 @@ export function KanbanColumn({
               </button>
             )}
           </div>
-        )}
-
-        {onOpenCreateTask && (
-          <button
-            type="button"
-            onClick={() => onOpenCreateTask(id)}
-            className={`p-1 hover:bg-white rounded-lg text-gray-400 hover:text-blue-600 hover:shadow-xs active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 ${
-              !isAdvisor ? 'ml-auto' : ''
-            }`}
-            title={`Adicionar tarefa em ${title}`}
-            aria-label={`Adicionar tarefa em ${title}`}
-          >
-            <Plus size={16} />
-          </button>
-        )}
-      </div>
+        </div>
+      )}
 
       <Droppable droppableId={id}>
         {(provided, snapshot) => (
           <div
             ref={provided.innerRef}
             {...provided.droppableProps}
-            className={`flex-1 space-y-3 transition-colors flex flex-col ${
-              snapshot.isDraggingOver ? 'bg-blue-100/30 rounded-lg p-1' : ''
+            className={`mx-2 flex flex-1 flex-col gap-2 rounded-lg p-1 transition-colors ${
+              snapshot.isDraggingOver ? 'bg-blue-500/10 ring-1 ring-inset ring-blue-300' : ''
             }`}
           >
             {tasks.map((task, index) => (
@@ -139,13 +149,13 @@ export function KanbanColumn({
             {provided.placeholder}
 
             {tasks.length === 0 && !snapshot.isDraggingOver && (
-              <div className="h-28 border border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center text-center p-3 text-gray-400 mt-2">
+              <div className="flex h-24 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 p-3 text-center text-slate-500">
                 <p className="text-xs">Nenhuma tarefa nesta etapa</p>
                 {onOpenCreateTask && (
                   <button
                     type="button"
                     onClick={() => onOpenCreateTask(id)}
-                    className="mt-2 text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 rounded px-2 py-0.5"
+                    className="mt-1.5 rounded px-2 py-1 text-xs font-semibold text-blue-600 transition-all hover:text-blue-800 hover:underline underline-offset-2 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
                     + Criar Tarefa
                   </button>
@@ -160,11 +170,12 @@ export function KanbanColumn({
         <button
           type="button"
           onClick={() => onOpenCreateTask(id)}
-          className="mt-3 flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-gray-500 hover:text-blue-600 hover:bg-white/90 rounded-lg transition-all border border-dashed border-transparent hover:border-blue-200 hover:shadow-2xs active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className="mx-3 mt-1 mb-3 flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-medium text-slate-500 transition-all hover:bg-white/90 hover:text-blue-600 hover:shadow-2xs active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         >
           <Plus size={14} /> Adicionar tarefa
         </button>
       )}
-    </div>
+      {!(onOpenCreateTask && tasks.length > 0) && <div className="h-2" />}
+    </section>
   );
 }

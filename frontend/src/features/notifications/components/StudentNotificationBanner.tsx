@@ -58,10 +58,10 @@ export function StudentNotificationBanner({
       data-tour="student-notification-banner"
       className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white px-4 py-3 shadow-md border-b border-blue-800 transition-all animate-in slide-in-from-top duration-200"
     >
-      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0 flex-1">
+      <div className="relative max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0 flex-1 w-full pr-8 sm:pr-0">
           <div className="p-2 bg-white/15 rounded-xl shrink-0 mt-0.5">
-            <Bell size={18} className="animate-bounce" />
+            <Bell size={18} className="motion-safe:animate-bounce" />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -90,12 +90,12 @@ export function StudentNotificationBanner({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+        <div className="flex w-full items-center gap-2 sm:w-auto sm:self-center shrink-0">
           {unreadNotifications.length > 1 && (
             <button
               type="button"
               onClick={handleNext}
-              className="text-[11px] font-medium text-white/90 hover:text-white bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+              className="h-9 text-[11px] font-medium text-white/90 hover:text-white bg-white/10 hover:bg-white/20 px-2.5 rounded-lg transition-colors cursor-pointer sm:h-auto sm:py-1.5"
             >
               Próximo
             </button>
@@ -104,7 +104,7 @@ export function StudentNotificationBanner({
           <button
             type="button"
             onClick={handleMarkAsRead}
-            className="flex items-center gap-1 text-[11px] font-semibold text-blue-900 bg-white hover:bg-blue-50 px-3 py-1.5 rounded-lg shadow-2xs transition-all active:scale-95 cursor-pointer"
+            className="flex h-9 flex-1 items-center justify-center gap-1 text-[11px] font-semibold text-blue-900 bg-white hover:bg-blue-50 px-3 rounded-lg shadow-2xs transition-all active:scale-95 cursor-pointer sm:h-auto sm:flex-none sm:py-1.5"
           >
             <Check size={13} />
             Marcar como lida
@@ -113,7 +113,7 @@ export function StudentNotificationBanner({
           <button
             type="button"
             onClick={onOpenAllNotifications}
-            className="flex items-center gap-1 text-[11px] font-medium text-white hover:text-white bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+            className="flex h-9 flex-1 items-center justify-center gap-1 text-[11px] font-medium text-white hover:text-white bg-white/15 hover:bg-white/25 px-3 rounded-lg transition-colors cursor-pointer sm:h-auto sm:flex-none sm:py-1.5"
           >
             <span>Ver todas</span>
             <ChevronRight size={13} />
@@ -122,7 +122,7 @@ export function StudentNotificationBanner({
           <button
             type="button"
             onClick={() => setIsDismissed(true)}
-            className="p-1 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer ml-1"
+            className="absolute top-0 right-0 p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer sm:static sm:ml-1 sm:p-1"
             title="Dispensar aviso por agora"
             aria-label="Dispensar aviso"
           >

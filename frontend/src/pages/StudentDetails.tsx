@@ -88,14 +88,14 @@ export default function StudentDetails() {
 
   if (!guidance) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
         <p className="text-gray-500 font-medium">Orientação não encontrada.</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col">
+    <div className="min-h-screen bg-slate-50 flex flex-col pb-20 sm:pb-0">
       <StudentHeader
         guidance={guidance}
         myUserId={myUserId}
