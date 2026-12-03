@@ -13,6 +13,23 @@ router = APIRouter(prefix="/attachments", tags=["attachments"])
 UPLOAD_DIR = "static/uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True) 
 
+
+def verify_task_access(task: models.Task, user: models.User) -> None:
+    """Só o aluno, o orientador ou o coorientador da orientação da tarefa têm acesso aos anexos."""
+    guidance = task.guidance if task else None
+    if not guidance or user.id not in (
+        guidance.student_id, guidance.advisor_id, guidance.coadvisor_id
+    ):
+        raise HTTPException(status_code=403, detail="Você não tem permissão para acessar os anexos desta tarefa")
+
+
+def get_task_with_access(db: Session, task_id: int, user: models.User) -> models.Task:
+    task = db.query(models.Task).filter(models.Task.id == task_id).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="Tarefa não encontrada")
+    verify_task_access(task, user)
+    return task
+
 @router.post("/task/{task_id}", response_model=schemas.AttachmentResponse)
 async def upload_file(
     task_id: int,
@@ -21,9 +38,7 @@ async def upload_file(
     current_user: models.User = Depends(deps.get_current_user)
 ):
     
-    task = db.query(models.Task).filter(models.Task.id == task_id).first()
-    if not task:
-        raise HTTPException(status_code=404, detail="Tarefa não encontrada")
+    get_task_with_access(db, task_id, current_user)
 
 
 
@@ -58,6 +73,7 @@ def get_attachments_by_task(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(deps.get_current_user)
 ):
+    get_task_with_access(db, task_id, current_user)
     return db.query(models.Attachment).filter(models.Attachment.task_id == task_id).all()
 
 @router.delete("/{attachment_id}", status_code=204)
@@ -70,12 +86,7 @@ def delete_attachment(
     if not attachment:
         raise HTTPException(status_code=404, detail="Anexo não encontrado")
 
-    # Só participantes da orientação (aluno, orientador ou coorientador) podem remover
-    guidance = attachment.task.guidance if attachment.task else None
-    if not guidance or current_user.id not in (
-        guidance.student_id, guidance.advisor_id, guidance.coadvisor_id
-    ):
-        raise HTTPException(status_code=403, detail="Você não tem permissão para remover este anexo")
+    verify_task_access(attachment.task, current_user)
 
     if attachment.file_path and os.path.exists(attachment.file_path):
         try:

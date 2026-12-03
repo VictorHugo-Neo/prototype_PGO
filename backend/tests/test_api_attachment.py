@@ -113,3 +113,46 @@ def test_delete_missing_attachment_returns_404():
     _, student, _, _ = _setup_guidance_with_task()
     app.dependency_overrides[deps.get_current_user] = lambda: student
     assert client.delete("/attachments/999999999").status_code == 404
+
+
+def test_outsider_cannot_upload_attachment():
+    _, _, outsider, task = _setup_guidance_with_task()
+    app.dependency_overrides[deps.get_current_user] = lambda: outsider
+    files_before = set(os.listdir("static/uploads"))
+
+    resp = _upload(task.id)
+    assert resp.status_code == 403
+    # Nenhum arquivo deve ter sido gravado no disco
+    assert set(os.listdir("static/uploads")) == files_before
+
+
+def test_outsider_cannot_list_attachments():
+    _, student, outsider, task = _setup_guidance_with_task()
+    app.dependency_overrides[deps.get_current_user] = lambda: student
+    att = _upload(task.id).json()
+
+    app.dependency_overrides[deps.get_current_user] = lambda: outsider
+    try:
+        assert client.get(f"/attachments/task/{task.id}").status_code == 403
+    finally:
+        app.dependency_overrides[deps.get_current_user] = lambda: student
+        client.delete(f"/attachments/{att['id']}")
+
+
+def test_members_can_upload_and_list_attachments():
+    advisor, student, _, task = _setup_guidance_with_task()
+    app.dependency_overrides[deps.get_current_user] = lambda: advisor
+    att = _upload(task.id).json()
+
+    app.dependency_overrides[deps.get_current_user] = lambda: student
+    listed = client.get(f"/attachments/task/{task.id}")
+    assert listed.status_code == 200
+    assert [a["id"] for a in listed.json()] == [att["id"]]
+    client.delete(f"/attachments/{att['id']}")
+
+
+def test_upload_and_list_for_missing_task_return_404():
+    _, student, _, _ = _setup_guidance_with_task()
+    app.dependency_overrides[deps.get_current_user] = lambda: student
+    assert _upload(999999999).status_code == 404
+    assert client.get("/attachments/task/999999999").status_code == 404
