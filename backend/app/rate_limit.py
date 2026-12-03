@@ -11,7 +11,11 @@ import threading
 import time
 from collections import deque
 
+import logging
+
 from fastapi import HTTPException, Request, status
+
+from . import audit
 
 
 class RateLimiter:
@@ -75,6 +79,7 @@ def client_ip(request: Request) -> str:
 def raise_if_limited(limiter: RateLimiter, key: str, message: str) -> None:
     wait = limiter.retry_after(key)
     if wait:
+        audit.event("rate_limited", level=logging.WARNING, key=key, retry_after=wait)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=message,

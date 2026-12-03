@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     WHATSAPP_SERVICE_URL: str = "http://localhost:8001"
     WHATSAPP_TIMEOUT_SECONDS: float = 3.0
+    # Token compartilhado com services/whatsapp-notifier (NOTIFIER_TOKEN lá), enviado em X-Notifier-Token.
+    WHATSAPP_SERVICE_TOKEN: str = ""
     WHATSAPP_API_URL: str = "http://localhost:8080"
     WHATSAPP_API_KEY: str = ""
     WHATSAPP_INSTANCE_ID: str = "pgo"

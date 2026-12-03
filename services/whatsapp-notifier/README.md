@@ -56,6 +56,15 @@ python manage_evolution.py send 11999998888 "Teste de envio via Evolution API no
 
 ## 🚀 Como Executar o Microserviço
 
+### Autenticação
+
+As rotas `/notify/*` e `/metrics` exigem o cabeçalho `X-Notifier-Token` com o
+valor de `NOTIFIER_TOKEN`. O backend do PGO envia o token configurado em
+`WHATSAPP_SERVICE_TOKEN` (use o mesmo valor, `openssl rand -hex 32`). Sem
+`NOTIFIER_TOKEN` as rotas respondem 503; para desenvolvimento local sem token,
+defina `ALLOW_UNAUTHENTICATED=true`. O serviço escuta em `127.0.0.1` por padrão
+(`SERVICE_HOST` muda isso).
+
 ### Opção 1: Via script utilitário (Automático)
 ```bash
 cd services/whatsapp-notifier
@@ -66,7 +75,7 @@ cd services/whatsapp-notifier
 ```bash
 cd services/whatsapp-notifier
 source ../../backend/venv/bin/activate
-uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
+uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
 ```
 
 ---

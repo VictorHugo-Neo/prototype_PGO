@@ -6,7 +6,7 @@ import logging
 import os
 import uuid
 
-from .. import crud, schemas, deps, models, security, rate_limit
+from .. import crud, schemas, deps, models, security, rate_limit, audit
 from . import auth
 from ..database import get_db
 
@@ -133,13 +133,17 @@ def delete_user_me(
     )
     if not security.verify_password(payload.password, current_user.hashed_password):
         rate_limit.login_failures_per_account.hit(account_key)
+        audit.event("account_delete_failed", request, user_id=current_user.id)
         raise HTTPException(status_code=400, detail="Senha incorreta.")
 
+    user_id, email = current_user.id, current_user.email
     try:
         crud.delete_user(db, current_user)
     except crud.AccountDeletionBlocked as exc:
         db.rollback()
+        audit.event("account_delete_blocked", request, user_id=user_id)
         raise HTTPException(status_code=409, detail=str(exc))
+    audit.event("account_deleted", request, user_id=user_id, email=email)
     return None
 
 @router.put("/me", response_model=schemas.UserResponse)

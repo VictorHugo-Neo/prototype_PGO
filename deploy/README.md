@@ -59,6 +59,15 @@ cadastrou não é afetado.
   Caddy informa o IP real do cliente, e outro container não consegue forjar o IP
   para escapar do limite de tentativas de login.
 
+## Log de auditoria
+
+Login (ok e falha), limite de tentativas atingido, cadastro, código de orientador
+recusado, troca de senha e exclusão de conta saem no log da API com `[AUDIT]`:
+
+```bash
+docker logs pgo_api 2>&1 | grep AUDIT
+```
+
 ## Backup
 
 `deploy/backup.sh` gera dump do banco e cópia dos arquivos em `/opt/pgo/backups`
@@ -99,6 +108,11 @@ $E "import httpx;print(httpx.post('http://pgo_evolution:8080/instance/create',he
 $E "import httpx;print(httpx.get('http://pgo_evolution:8080/instance/connect/pgo',headers={'apikey':'$K'}).text[:300])"
 $E "import httpx;print(httpx.get('http://pgo_evolution:8080/instance/connectionState/pgo',headers={'apikey':'$K'}).text)"
 ```
+
+Se um dia o microserviço `services/whatsapp-notifier` for usado, ele exige o
+token compartilhado: `NOTIFIER_TOKEN` no serviço e o mesmo valor em
+`WHATSAPP_SERVICE_TOKEN` na API (`openssl rand -hex 32`). Sem token ele responde
+503 nas rotas de envio.
 
 Para desligar, tire `COMPOSE_PROFILES` e `WHATSAPP_API_URL` do `.env` e rode
 `docker compose up -d api && docker stop pgo_evolution pgo_evolution_redis`.

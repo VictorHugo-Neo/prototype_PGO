@@ -119,6 +119,11 @@ def send_evolution_api_direct(phone: str, message: str) -> Dict[str, Any]:
         return {"success": False, "reason": "service_unavailable", "error": str(exc)}
 
 
+def _notifier_headers() -> Dict[str, str]:
+    token = getattr(settings, "WHATSAPP_SERVICE_TOKEN", "")
+    return {"X-Notifier-Token": token} if token else {}
+
+
 def is_whatsapp_service_online() -> bool:
     service_url = getattr(settings, "WHATSAPP_SERVICE_URL", "").rstrip("/")
     if service_url:
@@ -181,7 +186,7 @@ def dispatch_whatsapp_notification(
         url = f"{service_url}/notify/deadline"
         try:
             with httpx.Client(timeout=settings.WHATSAPP_TIMEOUT_SECONDS) as client:
-                response = client.post(url, json=payload)
+                response = client.post(url, json=payload, headers=_notifier_headers())
                 if response.status_code == 200:
                     data = response.json()
                     logger.info(
@@ -238,7 +243,7 @@ def dispatch_whatsapp_custom_message(
         url = f"{service_url}/notify/custom"
         try:
             with httpx.Client(timeout=settings.WHATSAPP_TIMEOUT_SECONDS) as client:
-                response = client.post(url, json=payload)
+                response = client.post(url, json=payload, headers=_notifier_headers())
                 if response.status_code == 200:
                     data = response.json()
                     logger.info("WhatsApp custom enviado com sucesso para %s via microserviço", student_name)

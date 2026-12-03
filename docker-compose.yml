@@ -43,6 +43,7 @@ services:
       # WhatsApp: com WHATSAPP_API_URL vazio a API pula o envio sem esperar timeout.
       # Ligado em produção com COMPOSE_PROFILES=whatsapp e WHATSAPP_API_URL=http://pgo_evolution:8080.
       WHATSAPP_SERVICE_URL: ${WHATSAPP_SERVICE_URL:-}
+      WHATSAPP_SERVICE_TOKEN: ${WHATSAPP_SERVICE_TOKEN:-}
       WHATSAPP_API_URL: ${WHATSAPP_API_URL:-}
       WHATSAPP_API_KEY: ${WHATSAPP_API_KEY:-}
       WHATSAPP_INSTANCE_ID: ${WHATSAPP_INSTANCE_ID:-pgo}
