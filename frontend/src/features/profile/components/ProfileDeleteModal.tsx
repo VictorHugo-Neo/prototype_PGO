@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AlertTriangle, Loader2, X } from 'lucide-react';
+import { PasswordInput } from '../../../components/PasswordInput';
 
 interface ProfileDeleteModalProps {
   isOpen: boolean;
@@ -82,15 +83,14 @@ export function ProfileDeleteModal({
           <label htmlFor="delete-account-password" className="block text-xs font-semibold text-gray-700 mb-1">
             Sua senha
           </label>
-          <input
+          <PasswordInput
             id="delete-account-password"
-            type="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             disabled={isDeleting}
             placeholder="Confirme com sua senha"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none"
+            className="w-full pl-3 pr-10 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none"
           />
         </div>
 

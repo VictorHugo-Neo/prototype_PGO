@@ -4,6 +4,7 @@ import { User, Mail, Phone, GraduationCap, School, CheckCircle, Loader2, KeyRoun
 import type { UserType } from '../types';
 import { authService } from '../services/api';
 import { MIN_PASSWORD_LENGTH } from '../utils/password';
+import { PasswordInput } from '../components/PasswordInput';
 
 export default function Register() {
   const navigate = useNavigate();
@@ -211,12 +212,11 @@ export default function Register() {
             <label htmlFor="reg-password" className="block text-xs font-semibold text-gray-600 mb-1">
               Senha *
             </label>
-            <input
+            <PasswordInput
               id="reg-password"
               name="password"
-              type="password"
               required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full pl-3 pr-10 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
               placeholder={`Mínimo ${MIN_PASSWORD_LENGTH} caracteres`}
               value={formData.password}
               onChange={handleChange}
@@ -227,12 +227,11 @@ export default function Register() {
             <label htmlFor="reg-confirm-password" className="block text-xs font-semibold text-gray-600 mb-1">
               Confirmar Senha *
             </label>
-            <input
+            <PasswordInput
               id="reg-confirm-password"
               name="confirmPassword"
-              type="password"
               required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full pl-3 pr-10 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
               placeholder="Repita a senha"
               value={formData.confirmPassword}
               onChange={handleChange}

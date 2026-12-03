@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Lock, Loader2, KeyRound } from 'lucide-react';
 import { MIN_PASSWORD_LENGTH } from '../../../utils/password';
+import { PasswordInput } from '../../../components/PasswordInput';
 
 interface ProfileSecurityFormProps {
   onSubmit: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -55,14 +56,13 @@ export function ProfileSecurityForm({ onSubmit, isSaving }: ProfileSecurityFormP
         </label>
         <div className="relative">
           <Lock className="absolute left-3 top-3 text-gray-400" size={17} aria-hidden="true" />
-          <input
+          <PasswordInput
             id="profile-current-pwd"
-            type="password"
             required
             autoComplete="current-password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+            className="w-full pl-9 pr-10 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
             placeholder="Sua senha atual"
           />
         </div>
@@ -74,13 +74,12 @@ export function ProfileSecurityForm({ onSubmit, isSaving }: ProfileSecurityFormP
         </label>
         <div className="relative">
           <Lock className="absolute left-3 top-3 text-gray-400" size={17} aria-hidden="true" />
-          <input
+          <PasswordInput
             id="profile-pwd"
-            type="password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+            className="w-full pl-9 pr-10 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
             autoComplete="new-password"
             placeholder={`Mínimo ${MIN_PASSWORD_LENGTH} caracteres`}
           />
@@ -93,13 +92,12 @@ export function ProfileSecurityForm({ onSubmit, isSaving }: ProfileSecurityFormP
         </label>
         <div className="relative">
           <Lock className="absolute left-3 top-3 text-gray-400" size={17} aria-hidden="true" />
-          <input
+          <PasswordInput
             id="profile-confirm-pwd"
-            type="password"
             required
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+            className="w-full pl-9 pr-10 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
             placeholder="Repita a nova senha"
           />
         </div>

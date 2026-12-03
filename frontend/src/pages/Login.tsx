@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { LogIn, Loader2 } from 'lucide-react';
 import { authService, userService } from '../services/api';
+import { PasswordInput } from '../components/PasswordInput';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -75,12 +76,11 @@ export default function Login() {
             <label htmlFor="login-password" className="block text-xs font-semibold text-gray-700 mb-1">
               Senha
             </label>
-            <input
+            <PasswordInput
               id="login-password"
-              type="password"
               required
               autoComplete="current-password"
-              className="w-full border border-gray-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+              className="w-full border border-gray-300 py-2.5 pl-2.5 pr-10 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
