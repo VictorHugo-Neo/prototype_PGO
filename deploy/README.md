@@ -4,11 +4,13 @@ Roda no servidor compartilhado do tearweb, no mesmo padrão dos outros projetos:
 código em `/opt/pgo` (clone deste repositório), containers via Docker Compose
 e HTTPS pelo Caddy de `/opt/caddy`.
 
-| Container | Função | Rede |
-|-----------|--------|------|
-| `pgo_web` | Nginx com o build do React | `pgo_edge` |
-| `pgo_api` | FastAPI (uvicorn) | `pgo_edge`, `pgo_net` |
-| `pgo_db`  | PostgreSQL 16 | `pgo_net` (interna) |
+| Serviço (compose) | Container | Função | Rede |
+|-------------------|-----------|--------|------|
+| `web` | `pgo_web` | Nginx com o build do React | `pgo_edge` |
+| `api` | `pgo_api` | FastAPI (uvicorn) | `pgo_edge`, `pgo_net` |
+| `db`  | `pgo_db`  | PostgreSQL 16 | `pgo_net` (interna) |
+
+Os comandos do `docker compose` usam o nome do serviço (`web`), não o do container (`pgo_web`).
 
 O Caddy encaminha `/api/*` para `pgo_api` (removendo o prefixo) e o resto para `pgo_web`.
 Avatares e anexos ficam no volume `pgo_static`.
@@ -17,6 +19,12 @@ Avatares e anexos ficam no volume `pgo_static`.
 
 ```bash
 cd /opt/pgo && git pull && docker compose up -d --build
+```
+
+Se a mudança for só no frontend, refaça apenas o `web`, sem reiniciar a API e o banco:
+
+```bash
+cd /opt/pgo && git pull && docker compose up -d --build --no-deps web
 ```
 
 ## Instalação inicial
