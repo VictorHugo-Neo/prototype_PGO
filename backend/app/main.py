@@ -1,6 +1,8 @@
+import os
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from .database import engine, Base, get_db
@@ -171,7 +173,26 @@ app.include_router(attachment.router)
 app.include_router(notification.router)
 app.include_router(meeting.router)
 app.include_router(report.router)
-app.mount("/static", StaticFiles(directory="static"), name="static")
+class PublicStaticFiles(StaticFiles):
+    """Serve apenas arquivos públicos (ex.: avatares). Anexos de tarefas ficam
+    protegidos e só podem ser baixados por GET /attachments/{id}/download."""
+
+    def __init__(self, *args, private_dirs: tuple[str, ...] = ("uploads",), **kwargs):
+        super().__init__(*args, **kwargs)
+        self._private_dirs = [
+            os.path.realpath(os.path.join(str(self.directory), d)) for d in private_dirs
+        ]
+
+    async def get_response(self, path: str, scope):
+        # Compara o caminho real no disco, para não ser contornado por "..", barras extras etc.
+        resolved = os.path.realpath(os.path.join(str(self.directory), path))
+        for private in self._private_dirs:
+            if resolved == private or resolved.startswith(private + os.sep):
+                raise StarletteHTTPException(status_code=404)
+        return await super().get_response(path, scope)
+
+
+app.mount("/static", PublicStaticFiles(directory="static"), name="static")
 app.include_router(stats.router)
 
 @app.get("/")

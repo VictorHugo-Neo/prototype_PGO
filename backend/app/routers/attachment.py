@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from typing import List
 import shutil
@@ -97,3 +98,21 @@ def delete_attachment(
     db.delete(attachment)
     db.commit()
     return None
+
+
+@router.get("/{attachment_id}/download")
+def download_attachment(
+    attachment_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(deps.get_current_user)
+):
+    attachment = db.query(models.Attachment).filter(models.Attachment.id == attachment_id).first()
+    if not attachment:
+        raise HTTPException(status_code=404, detail="Anexo não encontrado")
+
+    verify_task_access(attachment.task, current_user)
+
+    if not attachment.file_path or not os.path.isfile(attachment.file_path):
+        raise HTTPException(status_code=404, detail="Arquivo não encontrado no servidor")
+
+    return FileResponse(attachment.file_path, filename=attachment.filename)

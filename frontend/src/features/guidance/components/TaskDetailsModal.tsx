@@ -15,7 +15,7 @@ import {
   User,
 } from 'lucide-react';
 import type { Task, Comment, Attachment, TaskStatus, TaskUpdatePayload, KanbanColumn } from '../../../types';
-import { API_BASE_URL } from '../../../services/api';
+import { attachmentService } from '../../../services/api';
 
 interface TaskDetailsModalProps {
   task: Task;
@@ -47,6 +47,7 @@ export function TaskDetailsModal({
   const [isEditing, setIsEditing] = useState(false);
   const [confirmingAttachmentId, setConfirmingAttachmentId] = useState<number | null>(null);
   const [deletingAttachmentId, setDeletingAttachmentId] = useState<number | null>(null);
+  const [downloadingAttachmentId, setDownloadingAttachmentId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState(task.title);
   const [editDescription, setEditDescription] = useState(task.description || '');
   const [editTimeEstimate, setEditTimeEstimate] = useState(
@@ -134,6 +135,18 @@ export function TaskDetailsModal({
     } finally {
       setIsUploading(false);
       e.target.value = '';
+    }
+  };
+
+  const handleDownloadAttachment = async (file: Attachment) => {
+    if (downloadingAttachmentId !== null) return;
+    setDownloadingAttachmentId(file.id);
+    try {
+      await attachmentService.download(file);
+    } catch {
+      alert('Erro ao baixar o arquivo.');
+    } finally {
+      setDownloadingAttachmentId(null);
     }
   };
 
@@ -474,16 +487,20 @@ export function TaskDetailsModal({
                           </div>
                         ) : (
                           <div className="flex items-center gap-0.5 shrink-0">
-                            <a
-                              href={`${API_BASE_URL}/${file.file_path.replace(/\\/g, '/')}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              download
-                              className="text-gray-500 hover:text-blue-600 hover:bg-blue-50 p-1.5 rounded-lg transition-all cursor-pointer hover:scale-110 active:scale-95"
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadAttachment(file)}
+                              disabled={downloadingAttachmentId === file.id}
+                              className="text-gray-500 hover:text-blue-600 hover:bg-blue-50 p-1.5 rounded-lg transition-all cursor-pointer hover:scale-110 active:scale-95 disabled:opacity-60"
                               aria-label={`Baixar arquivo ${file.filename}`}
+                              title="Baixar arquivo"
                             >
-                              <Download size={16} />
-                            </a>
+                              {downloadingAttachmentId === file.id ? (
+                                <Loader2 size={16} className="animate-spin" />
+                              ) : (
+                                <Download size={16} />
+                              )}
+                            </button>
                             {onDeleteAttachment && (
                               <button
                                 type="button"

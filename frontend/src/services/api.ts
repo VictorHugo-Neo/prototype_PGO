@@ -269,6 +269,21 @@ export const attachmentService = {
   delete: async (attachmentId: number): Promise<void> => {
     await api.delete(`/attachments/${attachmentId}`);
   },
+
+  /** Baixa o anexo pela API autenticada (os arquivos não ficam mais públicos). */
+  download: async (attachment: Attachment): Promise<void> => {
+    const response = await api.get<Blob>(`/attachments/${attachment.id}/download`, {
+      responseType: 'blob',
+    });
+    const url = window.URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = attachment.filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+  },
 };
 
 export const notificationService = {

@@ -2,6 +2,11 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { TaskDetailsModal } from './TaskDetailsModal';
 import type { Task, Attachment, KanbanColumn } from '../../../types';
+import { attachmentService } from '../../../services/api';
+
+vi.mock('../../../services/api', () => ({
+  attachmentService: { download: vi.fn().mockResolvedValue(undefined) },
+}));
 
 const task: Task = { id: 1, title: 'Revisão bibliográfica', status: 'pending', guidance_id: 1 };
 const columns: KanbanColumn[] = [
@@ -29,6 +34,18 @@ function renderModal(onDeleteAttachment?: (id: number) => Promise<void>) {
     />
   );
 }
+
+describe('TaskDetailsModal - baixar anexos', () => {
+  it('baixa pelo serviço autenticado em vez de link público', async () => {
+    renderModal();
+    expect(document.querySelector('a[href*="static/uploads"]')).toBeNull();
+
+    fireEvent.click(screen.getByLabelText('Baixar arquivo notas.docx'));
+    await waitFor(() =>
+      expect(attachmentService.download).toHaveBeenCalledWith(attachments[1])
+    );
+  });
+});
 
 describe('TaskDetailsModal - remover anexos', () => {
   it('pede confirmação e remove o anexo escolhido', async () => {

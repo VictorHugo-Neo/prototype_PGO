@@ -156,3 +156,59 @@ def test_upload_and_list_for_missing_task_return_404():
     app.dependency_overrides[deps.get_current_user] = lambda: student
     assert _upload(999999999).status_code == 404
     assert client.get("/attachments/task/999999999").status_code == 404
+
+
+def test_members_can_download_attachment_with_original_name():
+    advisor, student, _, task = _setup_guidance_with_task()
+    app.dependency_overrides[deps.get_current_user] = lambda: student
+    att = _upload(task.id).json()
+
+    app.dependency_overrides[deps.get_current_user] = lambda: advisor
+    try:
+        resp = client.get(f"/attachments/{att['id']}/download")
+        assert resp.status_code == 200
+        assert resp.content == b"conteudo"
+        assert "documento.txt" in resp.headers["content-disposition"]
+    finally:
+        client.delete(f"/attachments/{att['id']}")
+
+
+def test_outsider_cannot_download_attachment():
+    _, student, outsider, task = _setup_guidance_with_task()
+    app.dependency_overrides[deps.get_current_user] = lambda: student
+    att = _upload(task.id).json()
+
+    app.dependency_overrides[deps.get_current_user] = lambda: outsider
+    try:
+        assert client.get(f"/attachments/{att['id']}/download").status_code == 403
+    finally:
+        app.dependency_overrides[deps.get_current_user] = lambda: student
+        client.delete(f"/attachments/{att['id']}")
+
+
+def test_download_requires_login():
+    app.dependency_overrides.pop(deps.get_current_user, None)
+    assert client.get("/attachments/1/download").status_code == 401
+
+
+def test_uploads_are_not_served_publicly():
+    _, student, _, task = _setup_guidance_with_task()
+    app.dependency_overrides[deps.get_current_user] = lambda: student
+    att = _upload(task.id).json()
+    try:
+        public_url = "/" + att["file_path"].replace("\\", "/")
+        assert client.get(public_url).status_code == 404
+        assert client.get(public_url.replace("/uploads/", "/./uploads/")).status_code == 404
+    finally:
+        client.delete(f"/attachments/{att['id']}")
+
+
+def test_avatars_are_still_public():
+    os.makedirs("static/avatars", exist_ok=True)
+    path = "static/avatars/_teste_publico.txt"
+    with open(path, "wb") as f:
+        f.write(b"ok")
+    try:
+        assert client.get("/static/avatars/_teste_publico.txt").status_code == 200
+    finally:
+        os.remove(path)
